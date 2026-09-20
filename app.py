@@ -9,6 +9,8 @@ import csv
 import json
 import io
 import uuid
+import re
+import threading
 from datetime import datetime
 
 app = Flask(__name__)
@@ -26,34 +28,63 @@ IOU_THRESHOLD = 0.35
 IMAGE_SIZE = 640
 MAX_DETECTIONS = 30
 
-# How long a tracked object can disappear before we consider
-# it a new object.
 TRACK_TIMEOUT_SECONDS = 2.0
-
-# Require an object to be seen for a few frames before
-# announcing it. This reduces false announcements.
 STABLE_FRAMES_REQUIRED = 2
 
 DATABASE = "vaishu_memory.db"
 
-model = None
+# ------------------------------------------------------------
+# Training data
+#
+# Manual labels are saved here as examples.
+# These examples can later be used for YOLO fine-tuning.
+# ------------------------------------------------------------
+
+TRAINING_DIR = "vaishu_training"
+
+TRAINING_IMAGES_DIR = os.path.join(
+    TRAINING_DIR,
+    "images"
+)
+
+TRAINING_CROPS_DIR = os.path.join(
+    TRAINING_DIR,
+    "crops"
+)
+
+TRAINING_LABELS_DIR = os.path.join(
+    TRAINING_DIR,
+    "labels"
+)
+
+TRAINING_CLASSES_FILE = os.path.join(
+    TRAINING_DIR,
+    "classes.json"
+)
+
+os.makedirs(TRAINING_DIR, exist_ok=True)
+os.makedirs(TRAINING_IMAGES_DIR, exist_ok=True)
+os.makedirs(TRAINING_CROPS_DIR, exist_ok=True)
+os.makedirs(TRAINING_LABELS_DIR, exist_ok=True)
+
 
 # ============================================================
-# RUNTIME TRACKING
-#
-# Structure:
-#
-# runtime_sessions[user] = {
-#     "tracks": {
-#          track_id: {
-#              ...
-#          }
-#     },
-#     "logs": []
-# }
-#
-# This prevents the same object from being announced repeatedly.
+# GLOBALS
 # ============================================================
+
+model = None
+
+model_lock = threading.Lock()
+
+training_lock = threading.Lock()
+
+training_status = {
+    "running": False,
+    "message": "Training has not started.",
+    "started_at": None,
+    "finished_at": None,
+    "error": None
+}
 
 runtime_sessions = {}
 
@@ -100,7 +131,7 @@ def initialize_database():
     """)
 
     # --------------------------------------------------------
-    # ORIGINAL MEMORY TABLE
+    # MEMORY
     # --------------------------------------------------------
 
     cursor.execute("""
@@ -183,9 +214,7 @@ def initialize_database():
     """)
 
     # --------------------------------------------------------
-    # MANUALLY LEARNED LABELS
-    #
-    # This stores labels given by the user.
+    # LEARNED LABELS
     # --------------------------------------------------------
 
     cursor.execute("""
@@ -254,6 +283,38 @@ def initialize_database():
         )
     """)
 
+    # --------------------------------------------------------
+    # TRAINING EXAMPLES
+    #
+    # Each manual learning action can create a training example.
+    # --------------------------------------------------------
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS training_examples (
+
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+            user_name TEXT,
+
+            track_id TEXT,
+
+            original_class TEXT,
+
+            learned_label TEXT,
+
+            image_path TEXT,
+
+            crop_path TEXT,
+
+            label_path TEXT,
+
+            confidence REAL,
+
+            created_at TEXT
+
+        )
+    """)
+
     conn.commit()
     conn.close()
 
@@ -271,15 +332,19 @@ def get_model():
 
     if model is None:
 
-        print("=" * 65)
-        print("VAISHU AI")
-        print("Loading vision model...")
-        print(f"Model: {MODEL_NAME}")
-        print("=" * 65)
+        with model_lock:
 
-        model = YOLO(MODEL_NAME)
+            if model is None:
 
-        print("VAISHU vision model ready.")
+                print("=" * 65)
+                print("VAISHU AI")
+                print("Loading vision model...")
+                print(f"Model: {MODEL_NAME}")
+                print("=" * 65)
+
+                model = YOLO(MODEL_NAME)
+
+                print("VAISHU vision model ready.")
 
     return model
 
@@ -299,7 +364,16 @@ def get_runtime_session(user_name):
             "logs": [],
 
             "created_at":
-                datetime.now().isoformat()
+                datetime.now().isoformat(),
+
+            "new_detections_count":
+                0,
+
+            "learned_this_session":
+                0,
+
+            "announced_classes":
+                set()
 
         }
 
@@ -315,7 +389,16 @@ def reset_runtime_session(user_name):
         "logs": [],
 
         "created_at":
-            datetime.now().isoformat()
+            datetime.now().isoformat(),
+
+        "new_detections_count":
+            0,
+
+        "learned_this_session":
+            0,
+
+        "announced_classes":
+            set()
 
     }
 
@@ -389,16 +472,12 @@ def find_matching_track(
 
     for track_id, track in session["tracks"].items():
 
-        # Ignore old tracks.
-
         if (
             now -
             track["last_seen_timestamp"]
             > TRACK_TIMEOUT_SECONDS
         ):
             continue
-
-        # Different YOLO classes should not normally match.
 
         if track["original_class"] != class_name:
             continue
@@ -433,9 +512,14 @@ def estimate_color(
 
     try:
 
+        x1 = int(max(0, x1))
+        y1 = int(max(0, y1))
+        x2 = int(min(frame.shape[1], x2))
+        y2 = int(min(frame.shape[0], y2))
+
         crop = frame[
-            int(y1):int(y2),
-            int(x1):int(x2)
+            y1:y2,
+            x1:x2
         ]
 
         if crop.size == 0:
@@ -522,13 +606,18 @@ def estimate_size(
     image_height
 ):
 
-    ratio = (
-        box_width *
-        box_height
-    ) / (
+    denominator = (
         image_width *
         image_height
     )
+
+    if denominator <= 0:
+        return "unknown size"
+
+    ratio = (
+        box_width *
+        box_height
+    ) / denominator
 
     if ratio > 0.45:
         return "large"
@@ -554,6 +643,9 @@ def determine_position(
     width
 ):
 
+    if width <= 0:
+        return "in the camera view"
+
     ratio = center_x / width
 
     if ratio < 0.25:
@@ -572,6 +664,29 @@ def determine_position(
 
 
 # ============================================================
+# VERTICAL POSITION
+# ============================================================
+
+def determine_vertical_position(
+    center_y,
+    height
+):
+
+    if height <= 0:
+        return "in the camera view"
+
+    ratio = center_y / height
+
+    if ratio < 0.33:
+        return "upper part of the camera view"
+
+    if ratio <= 0.66:
+        return "middle of the camera view"
+
+    return "lower part of the camera view"
+
+
+# ============================================================
 # DISTANCE
 # ============================================================
 
@@ -579,6 +694,9 @@ def estimate_distance(
     box_height,
     image_height
 ):
+
+    if image_height <= 0:
+        return "unknown distance"
 
     ratio = box_height / image_height
 
@@ -738,7 +856,7 @@ def get_learned_label_count(user_name):
 
 
 # ============================================================
-# TOTAL LEARNED THINGS
+# TOTAL LEARNED
 # ============================================================
 
 def get_total_learned_count(user_name):
@@ -748,6 +866,28 @@ def get_total_learned_count(user_name):
         +
         get_learned_label_count(user_name)
     )
+
+
+# ============================================================
+# TRAINING EXAMPLE COUNT
+# ============================================================
+
+def get_training_example_count(user_name):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT COUNT(*) AS count
+        FROM training_examples
+        WHERE user_name = ?
+    """, (user_name,))
+
+    result = cursor.fetchone()
+
+    conn.close()
+
+    return result["count"]
 
 
 # ============================================================
@@ -966,6 +1106,437 @@ def get_detection_logs(user_name):
 
 
 # ============================================================
+# SAFE FILE NAME
+# ============================================================
+
+def safe_filename(value):
+
+    value = str(value).strip()
+
+    value = re.sub(
+        r"[^a-zA-Z0-9_\- ]+",
+        "",
+        value
+    )
+
+    value = value.replace(
+        " ",
+        "_"
+    )
+
+    if not value:
+        value = "unknown"
+
+    return value[:80]
+
+
+# ============================================================
+# TRAINING CLASS MAP
+# ============================================================
+
+def load_training_classes():
+
+    if not os.path.exists(
+        TRAINING_CLASSES_FILE
+    ):
+
+        return {}
+
+    try:
+
+        with open(
+            TRAINING_CLASSES_FILE,
+            "r",
+            encoding="utf-8"
+        ) as file:
+
+            return json.load(file)
+
+    except Exception:
+
+        return {}
+
+
+def save_training_classes(classes):
+
+    with open(
+        TRAINING_CLASSES_FILE,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        json.dump(
+            classes,
+            file,
+            indent=2
+        )
+
+
+def get_training_class_id(label):
+
+    label = label.strip()
+
+    classes = load_training_classes()
+
+    if label in classes:
+        return int(classes[label])
+
+    used_ids = [
+        int(value)
+        for value in classes.values()
+    ]
+
+    next_id = (
+        max(used_ids) + 1
+        if used_ids
+        else 0
+    )
+
+    classes[label] = next_id
+
+    save_training_classes(
+        classes
+    )
+
+    return next_id
+
+
+# ============================================================
+# SAVE TRAINING EXAMPLE
+#
+# Saves:
+# 1. Full frame
+# 2. Object crop
+# 3. YOLO label for the crop
+#
+# The crop is intentionally used for the label because it
+# contains only the object the user explicitly selected.
+# ============================================================
+
+def save_training_example(
+    user_name,
+    track_id,
+    label,
+    original_class,
+    frame,
+    box_pixels,
+    confidence
+):
+
+    try:
+
+        if frame is None:
+            return {
+                "success": False,
+                "error": "No frame supplied."
+            }
+
+        x1, y1, x2, y2 = [
+            int(round(value))
+            for value in box_pixels
+        ]
+
+        height, width = frame.shape[:2]
+
+        x1 = max(
+            0,
+            min(x1, width - 1)
+        )
+
+        y1 = max(
+            0,
+            min(y1, height - 1)
+        )
+
+        x2 = max(
+            x1 + 1,
+            min(x2, width)
+        )
+
+        y2 = max(
+            y1 + 1,
+            min(y2, height)
+        )
+
+        crop = frame[
+            y1:y2,
+            x1:x2
+        ]
+
+        if crop.size == 0:
+
+            return {
+                "success": False,
+                "error": "Object crop is empty."
+            }
+
+        unique_id = uuid.uuid4().hex[:12]
+
+        safe_label = safe_filename(
+            label
+        )
+
+        # ----------------------------------------------------
+        # Full frame
+        # ----------------------------------------------------
+
+        frame_filename = (
+            f"{safe_label}_"
+            f"{unique_id}.jpg"
+        )
+
+        frame_path = os.path.join(
+            TRAINING_IMAGES_DIR,
+            frame_filename
+        )
+
+        cv2.imwrite(
+            frame_path,
+            frame
+        )
+
+        # ----------------------------------------------------
+        # Object crop
+        # ----------------------------------------------------
+
+        crop_filename = (
+            f"{safe_label}_"
+            f"{unique_id}_crop.jpg"
+        )
+
+        crop_path = os.path.join(
+            TRAINING_CROPS_DIR,
+            crop_filename
+        )
+
+        cv2.imwrite(
+            crop_path,
+            crop
+        )
+
+        # ----------------------------------------------------
+        # YOLO label
+        #
+        # Because the crop contains the selected object,
+        # the object's bounding box is the full crop.
+        # ----------------------------------------------------
+
+        class_id = get_training_class_id(
+            label
+        )
+
+        label_filename = (
+            f"{safe_label}_"
+            f"{unique_id}.txt"
+        )
+
+        label_path = os.path.join(
+            TRAINING_LABELS_DIR,
+            label_filename
+        )
+
+        with open(
+            label_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            file.write(
+                f"{class_id} "
+                f"0.5 0.5 1.0 1.0\n"
+            )
+
+        # ----------------------------------------------------
+        # Database
+        # ----------------------------------------------------
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            INSERT INTO training_examples (
+
+                user_name,
+                track_id,
+                original_class,
+                learned_label,
+                image_path,
+                crop_path,
+                label_path,
+                confidence,
+                created_at
+
+            )
+
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+
+        """, (
+            user_name,
+            track_id,
+            original_class,
+            label,
+            frame_path,
+            crop_path,
+            label_path,
+            float(confidence),
+            datetime.now().isoformat()
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return {
+
+            "success": True,
+
+            "image_path":
+                frame_path,
+
+            "crop_path":
+                crop_path,
+
+            "label_path":
+                label_path,
+
+            "class_id":
+                class_id
+
+        }
+
+    except Exception as exc:
+
+        print(
+            "Training example error:",
+            exc
+        )
+
+        return {
+
+            "success": False,
+
+            "error":
+                str(exc)
+
+        }
+
+
+# ============================================================
+# TRAINING EXAMPLES
+# ============================================================
+
+def get_training_examples(user_name):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            id,
+            track_id,
+            original_class,
+            learned_label,
+            image_path,
+            crop_path,
+            label_path,
+            confidence,
+            created_at
+
+        FROM training_examples
+
+        WHERE user_name = ?
+
+        ORDER BY id DESC
+
+    """, (user_name,))
+
+    rows = cursor.fetchall()
+
+    conn.close()
+
+    return [
+        dict(row)
+        for row in rows
+    ]
+
+
+# ============================================================
+# DESCRIBE DETECTIONS
+# ============================================================
+
+def build_detection_description(
+    detections
+):
+
+    if not detections:
+
+        return (
+            "I do not currently see "
+            "any detected objects."
+        )
+
+    descriptions = []
+
+    for detection in detections:
+
+        name = detection.get(
+            "class",
+            "unknown object"
+        )
+
+        position = detection.get(
+            "position",
+            "in the camera view"
+        )
+
+        distance = detection.get(
+            "distance",
+            "unknown distance"
+        )
+
+        color = detection.get(
+            "color",
+            "unknown color"
+        )
+
+        size = detection.get(
+            "size",
+            "unknown size"
+        )
+
+        confidence = detection.get(
+            "confidence_percent",
+            0
+        )
+
+        descriptions.append(
+            (
+                f"{name}, {color}, "
+                f"{size}, {position}, "
+                f"{distance}, "
+                f"{confidence:.0f}% confidence"
+            )
+        )
+
+    if len(descriptions) == 1:
+
+        return (
+            "I currently see "
+            + descriptions[0]
+            + "."
+        )
+
+    return (
+        "I currently see "
+        + str(len(descriptions))
+        + " objects. "
+        + ". ".join(
+            descriptions
+        )
+        + "."
+    )
+
+
+# ============================================================
 # SESSION
 # ============================================================
 
@@ -975,7 +1546,10 @@ def create_session():
     data = request.get_json() or {}
 
     user_name = (
-        data.get("name")
+        str(
+            data.get("name")
+            or "Guest"
+        ).strip()
         or "Guest"
     )
 
@@ -1035,11 +1609,14 @@ def create_session():
 
     return jsonify({
 
-        "success": True,
+        "success":
+            True,
 
-        "user": user_name,
+        "user":
+            user_name,
 
-        "permanent": permanent,
+        "permanent":
+            permanent,
 
         "known_objects":
             get_memory_count(
@@ -1056,6 +1633,11 @@ def create_session():
                 user_name
             ),
 
+        "training_examples":
+            get_training_example_count(
+                user_name
+            ),
+
         "message":
             "New vision session started."
 
@@ -1063,7 +1645,7 @@ def create_session():
 
 
 # ============================================================
-# RESET CURRENT SESSION
+# RESET SESSION
 # ============================================================
 
 @app.post("/reset-session")
@@ -1072,7 +1654,10 @@ def reset_session():
     data = request.get_json() or {}
 
     user_name = (
-        data.get("user")
+        str(
+            data.get("user")
+            or "Guest"
+        ).strip()
         or "Guest"
     )
 
@@ -1082,11 +1667,20 @@ def reset_session():
 
     return jsonify({
 
-        "success": True,
+        "success":
+            True,
 
         "message":
-            "Current detection session reset. "
-            "Previously learned objects remain saved."
+            (
+                "Current detection session reset. "
+                "Previously learned objects remain saved."
+            ),
+
+        "new_detections":
+            0,
+
+        "learned_this_session":
+            0
 
     })
 
@@ -1105,9 +1699,11 @@ def environment():
 
     return jsonify({
 
-        "success": True,
+        "success":
+            True,
 
-        "user": user_name,
+        "user":
+            user_name,
 
         "known_objects":
             get_known_environment(
@@ -1126,6 +1722,11 @@ def environment():
 
         "learned_count":
             get_total_learned_count(
+                user_name
+            ),
+
+        "training_examples":
+            get_training_example_count(
                 user_name
             )
 
@@ -1146,14 +1747,49 @@ def logs():
 
     return jsonify({
 
-        "success": True,
+        "success":
+            True,
 
-        "user": user_name,
+        "user":
+            user_name,
 
         "logs":
             get_detection_logs(
                 user_name
             )
+
+    })
+
+
+# ============================================================
+# TRAINING EXAMPLES API
+# ============================================================
+
+@app.get("/training-examples")
+def training_examples():
+
+    user_name = request.args.get(
+        "user",
+        "Guest"
+    )
+
+    examples = get_training_examples(
+        user_name
+    )
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "user":
+            user_name,
+
+        "count":
+            len(examples),
+
+        "examples":
+            examples
 
     })
 
@@ -1181,7 +1817,8 @@ def detect():
 
         return jsonify({
 
-            "success": False,
+            "success":
+                False,
 
             "error":
                 "No frame supplied"
@@ -1189,10 +1826,13 @@ def detect():
         }), 400
 
     user_name = (
-        request.form.get(
-            "user",
-            "Guest"
-        )
+        str(
+            request.form.get(
+                "user",
+                "Guest"
+            )
+        ).strip()
+        or "Guest"
     )
 
     try:
@@ -1213,7 +1853,8 @@ def detect():
 
             return jsonify({
 
-                "success": False,
+                "success":
+                    False,
 
                 "error":
                     "Invalid image"
@@ -1223,6 +1864,18 @@ def detect():
         height, width = (
             frame.shape[:2]
         )
+
+        if width <= 0 or height <= 0:
+
+            return jsonify({
+
+                "success":
+                    False,
+
+                "error":
+                    "Invalid frame dimensions"
+
+            }), 400
 
         detector = get_model()
 
@@ -1284,9 +1937,9 @@ def detect():
                     box.cls[0]
                 )
 
-                original_class = names[
-                    class_id
-                ]
+                original_class = str(
+                    names[class_id]
+                )
 
                 x1, y1, x2, y2 = (
                     box.xyxy[0].tolist()
@@ -1311,6 +1964,9 @@ def detect():
                     0,
                     min(y2, height)
                 )
+
+                if x2 <= x1 or y2 <= y1:
+                    continue
 
                 box_pixels = [
                     x1,
@@ -1340,6 +1996,13 @@ def detect():
                     width
                 )
 
+                vertical_position = (
+                    determine_vertical_position(
+                        center_y,
+                        height
+                    )
+                )
+
                 distance = estimate_distance(
                     box_height,
                     height
@@ -1361,7 +2024,7 @@ def detect():
                 )
 
                 # ------------------------------------------------
-                # CHECK FOR MANUALLY LEARNED LABEL
+                # CUSTOM LABEL
                 # ------------------------------------------------
 
                 custom_label = get_custom_label(
@@ -1376,7 +2039,7 @@ def detect():
                 )
 
                 # ------------------------------------------------
-                # FIND EXISTING TRACK
+                # TRACK
                 # ------------------------------------------------
 
                 track_id = find_matching_track(
@@ -1385,12 +2048,10 @@ def detect():
                     original_class
                 )
 
-                is_new_track = False
-
                 if track_id is None:
 
                     track_id = (
-                        f"{user_name}_"
+                        f"{safe_filename(user_name)}_"
                         f"{uuid.uuid4().hex[:8]}"
                     )
 
@@ -1435,15 +2096,19 @@ def detect():
                         "position":
                             position,
 
+                        "vertical_position":
+                            vertical_position,
+
                         "distance":
                             distance,
 
                         "size":
-                            size
+                            size,
+
+                        "last_confidence":
+                            confidence
 
                     }
-
-                    is_new_track = True
 
                 else:
 
@@ -1464,11 +2129,20 @@ def detect():
                     ] += 1
 
                     track["color"] = color
+
                     track["position"] = position
+
+                    track[
+                        "vertical_position"
+                    ] = vertical_position
+
                     track["distance"] = distance
+
                     track["size"] = size
 
-                    # Apply custom label if learned.
+                    track[
+                        "last_confidence"
+                    ] = confidence
 
                     if custom_label:
 
@@ -1485,7 +2159,7 @@ def detect():
                 ]
 
                 # ------------------------------------------------
-                # DETERMINE STATE
+                # DETECTION STATE
                 # ------------------------------------------------
 
                 if track["announced"]:
@@ -1496,10 +2170,7 @@ def detect():
 
                     box_state = "detected"
 
-                elif (
-                    confidence <
-                    ANNOUNCE_CONFIDENCE
-                ):
+                elif confidence < ANNOUNCE_CONFIDENCE:
 
                     detection_state = (
                         "needs_label"
@@ -1521,7 +2192,7 @@ def detect():
                     box_state = "new"
 
                     # --------------------------------------------
-                    # ANNOUNCE ONLY ONCE
+                    # ANNOUNCE ONCE
                     # --------------------------------------------
 
                     if not track["announced"]:
@@ -1586,6 +2257,16 @@ def detect():
                             "needs_label"
                         ] = False
 
+                        session[
+                            "new_detections_count"
+                        ] += 1
+
+                        session[
+                            "announced_classes"
+                        ].add(
+                            object_name
+                        )
+
                         newly_announced.append({
 
                             "track_id":
@@ -1594,11 +2275,42 @@ def detect():
                             "name":
                                 object_name,
 
+                            "original_class":
+                                original_class,
+
+                            "confidence":
+                                round(
+                                    confidence,
+                                    3
+                                ),
+
+                            "confidence_percent":
+                                round(
+                                    confidence * 100,
+                                    1
+                                ),
+
+                            "color":
+                                color,
+
+                            "size":
+                                size,
+
+                            "position":
+                                position,
+
+                            "vertical_position":
+                                vertical_position,
+
+                            "distance":
+                                distance,
+
                             "message":
                                 (
                                     f"I detected "
                                     f"{object_name}. "
-                                    f"It is {position}, "
+                                    f"It is "
+                                    f"{position}, "
                                     f"{distance}."
                                 ),
 
@@ -1619,7 +2331,7 @@ def detect():
                     box_state = "new"
 
                 # ------------------------------------------------
-                # NEEDS USER LABEL
+                # LABEL QUEUE
                 # ------------------------------------------------
 
                 if (
@@ -1627,59 +2339,60 @@ def detect():
                     "needs_label"
                 ):
 
-                    already_in_queue = any(
-                        item["track_id"]
-                        == track_id
-                        for item in needs_label
-                    )
+                    needs_label.append({
 
-                    if not already_in_queue:
+                        "track_id":
+                            track_id,
 
-                        needs_label.append({
+                        "suggested_label":
+                            original_class,
 
-                            "track_id":
-                                track_id,
+                        "confidence":
+                            round(
+                                confidence * 100,
+                                1
+                            ),
 
-                            "suggested_label":
-                                original_class,
+                        "color":
+                            color,
 
-                            "confidence":
-                                round(
-                                    confidence * 100,
-                                    1
-                                ),
+                        "position":
+                            position,
 
-                            "box": [
+                        "distance":
+                            distance,
 
-                                round(
-                                    x1 / width,
-                                    5
-                                ),
+                        "box": [
 
-                                round(
-                                    y1 / height,
-                                    5
-                                ),
+                            round(
+                                x1 / width,
+                                5
+                            ),
 
-                                round(
-                                    x2 / width,
-                                    5
-                                ),
+                            round(
+                                y1 / height,
+                                5
+                            ),
 
-                                round(
-                                    y2 / height,
-                                    5
-                                )
+                            round(
+                                x2 / width,
+                                5
+                            ),
 
-                            ],
+                            round(
+                                y2 / height,
+                                5
+                            )
 
-                            "message":
-                                (
-                                    "I need a name "
-                                    "for this object."
-                                )
+                        ],
 
-                        })
+                        "message":
+                            (
+                                "I need a name "
+                                "for this object."
+                            )
+
+                    })
 
                 # ------------------------------------------------
                 # DESCRIPTION
@@ -1690,6 +2403,7 @@ def detect():
                     f"{object_name}, "
                     f"{size}, "
                     f"{position}, "
+                    f"{vertical_position}, "
                     f"{distance}"
                 )
 
@@ -1728,6 +2442,9 @@ def detect():
 
                     "position":
                         position,
+
+                    "vertical_position":
+                        vertical_position,
 
                     "distance":
                         distance,
@@ -1824,25 +2541,41 @@ def detect():
         )
 
         # --------------------------------------------------------
-        # NAVIGATION MESSAGE
+        # NAVIGATION
         # --------------------------------------------------------
 
         if newly_announced:
 
-            primary = newly_announced[0]
+            if len(newly_announced) == 1:
 
-            navigation_message = (
-                f"{primary['message']} "
-                "Detection logged. "
-                "Moving to the next object."
-            )
+                primary = newly_announced[0]
+
+                navigation_message = (
+                    f"{primary['message']} "
+                    "Detection logged. "
+                    "Moving to the next object."
+                )
+
+            else:
+
+                names = ", ".join(
+                    item["name"]
+                    for item in newly_announced
+                )
+
+                navigation_message = (
+                    f"I found {len(newly_announced)} "
+                    f"new objects: {names}. "
+                    "They have been logged. "
+                    "Moving to the next object."
+                )
 
         elif needs_label:
 
             navigation_message = (
                 "I found an object that needs "
-                "your label. Please select the "
-                "bounding box and enter its name."
+                "your label. Click its bounding box "
+                "to teach me its name."
             )
 
         elif detections:
@@ -1869,6 +2602,9 @@ def detect():
             "success":
                 True,
 
+            "user":
+                user_name,
+
             "detections":
                 detections,
 
@@ -1877,6 +2613,16 @@ def detect():
 
             "needs_label":
                 needs_label,
+
+            "new_detections_count":
+                session[
+                    "new_detections_count"
+                ],
+
+            "learned_this_session":
+                session[
+                    "learned_this_session"
+                ],
 
             "inference_ms":
                 round(
@@ -1899,6 +2645,11 @@ def detect():
                     user_name
                 ),
 
+            "training_examples":
+                get_training_example_count(
+                    user_name
+                ),
+
             "active_tracks":
                 len(
                     session["tracks"]
@@ -1909,7 +2660,10 @@ def detect():
 
             "voice":
                 (
-                    newly_announced[0]["message"]
+                    " ".join(
+                        item["message"]
+                        for item in newly_announced
+                    )
                     if newly_announced
                     else navigation_message
                 ),
@@ -1941,27 +2695,135 @@ def detect():
 
 
 # ============================================================
+# DESCRIBE CURRENT DETECTIONS
+#
+# Frontend can send the detections it currently has.
+# ============================================================
+
+@app.post("/describe")
+def describe():
+
+    data = request.get_json() or {}
+
+    detections = data.get(
+        "detections",
+        []
+    )
+
+    description = build_detection_description(
+        detections
+    )
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "description":
+            description,
+
+        "count":
+            len(detections)
+
+    })
+
+
+# ============================================================
 # MANUAL LABEL / LEARNING
+#
+# Supports JSON OR multipart/form-data.
+#
+# Multipart allows the browser to send the current camera
+# frame so we can save a training example.
 # ============================================================
 
 @app.post("/learn-label")
 def learn_label():
 
-    data = request.get_json() or {}
+    user_name = "Guest"
+    track_id = None
+    label = ""
+    frame = None
 
-    user_name = (
-        data.get("user")
-        or "Guest"
-    )
+    # --------------------------------------------------------
+    # JSON request
+    # --------------------------------------------------------
 
-    track_id = data.get(
-        "track_id"
-    )
+    if request.is_json:
 
-    label = (
-        data.get("label")
-        or ""
-    ).strip()
+        data = request.get_json() or {}
+
+        user_name = (
+            str(
+                data.get("user")
+                or "Guest"
+            ).strip()
+            or "Guest"
+        )
+
+        track_id = data.get(
+            "track_id"
+        )
+
+        label = (
+            data.get("label")
+            or ""
+        ).strip()
+
+    # --------------------------------------------------------
+    # Multipart request
+    # --------------------------------------------------------
+
+    else:
+
+        user_name = (
+            str(
+                request.form.get(
+                    "user",
+                    "Guest"
+                )
+            ).strip()
+            or "Guest"
+        )
+
+        track_id = request.form.get(
+            "track_id"
+        )
+
+        label = (
+            request.form.get(
+                "label",
+                ""
+            )
+            .strip()
+        )
+
+        if "frame" in request.files:
+
+            try:
+
+                frame_data = request.files[
+                    "frame"
+                ].read()
+
+                frame = cv2.imdecode(
+                    np.frombuffer(
+                        frame_data,
+                        np.uint8
+                    ),
+                    cv2.IMREAD_COLOR
+                )
+
+            except Exception as exc:
+
+                print(
+                    "Could not decode learning frame:",
+                    exc
+                )
+
+    # --------------------------------------------------------
+    # Validate
+    # --------------------------------------------------------
 
     if not label:
 
@@ -1972,6 +2834,18 @@ def learn_label():
 
             "error":
                 "Please provide a label."
+
+        }), 400
+
+    if len(label) > 100:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                "Label is too long."
 
         }), 400
 
@@ -2001,6 +2875,10 @@ def learn_label():
 
     now = datetime.now().isoformat()
 
+    # --------------------------------------------------------
+    # SAVE LEARNED LABEL
+    # --------------------------------------------------------
+
     conn = get_db()
     cursor = conn.cursor()
 
@@ -2020,6 +2898,14 @@ def learn_label():
 
     existing = cursor.fetchone()
 
+    description = (
+        f"{track['color']} "
+        f"{label}, "
+        f"{track['size']}, "
+        f"{track['position']}, "
+        f"{track['distance']}"
+    )
+
     if existing:
 
         cursor.execute("""
@@ -2036,17 +2922,8 @@ def learn_label():
 
         """, (
             track["color"],
-
-            (
-                f"{track['color']} "
-                f"{label}, "
-                f"{track['size']}, "
-                f"{track['position']}, "
-                f"{track['distance']}"
-            ),
-
+            description,
             now,
-
             existing["id"]
         ))
 
@@ -2069,23 +2946,11 @@ def learn_label():
 
         """, (
             user_name,
-
             original_class,
-
             label,
-
             track["color"],
-
-            (
-                f"{track['color']} "
-                f"{label}, "
-                f"{track['size']}, "
-                f"{track['position']}, "
-                f"{track['distance']}"
-            ),
-
+            description,
             now,
-
             now
         ))
 
@@ -2093,7 +2958,7 @@ def learn_label():
     conn.close()
 
     # --------------------------------------------------------
-    # Update current tracking object.
+    # UPDATE CURRENT TRACK
     # --------------------------------------------------------
 
     track[
@@ -2112,16 +2977,8 @@ def learn_label():
         "announced"
     ] = True
 
-    description = (
-        f"{track['color']} "
-        f"{label}, "
-        f"{track['size']}, "
-        f"{track['position']}, "
-        f"{track['distance']}"
-    )
-
     # --------------------------------------------------------
-    # Add to regular memory.
+    # REGULAR MEMORY
     # --------------------------------------------------------
 
     learn_object(
@@ -2143,7 +3000,7 @@ def learn_label():
     )
 
     # --------------------------------------------------------
-    # Log manual learning.
+    # LOG MANUAL LEARNING
     # --------------------------------------------------------
 
     save_detection_log(
@@ -2172,6 +3029,51 @@ def learn_label():
 
     )
 
+    # --------------------------------------------------------
+    # SAVE TRAINING EXAMPLE
+    # --------------------------------------------------------
+
+    training_result = {
+
+        "success":
+            False,
+
+        "error":
+            "No camera frame supplied."
+
+    }
+
+    if frame is not None:
+
+        training_result = save_training_example(
+
+            user_name,
+
+            track_id,
+
+            label,
+
+            original_class,
+
+            frame,
+
+            track["box_pixels"],
+
+            track.get(
+                "last_confidence",
+                1.0
+            )
+
+        )
+
+    # --------------------------------------------------------
+    # SESSION COUNTER
+    # --------------------------------------------------------
+
+    session[
+        "learned_this_session"
+    ] += 1
+
     return jsonify({
 
         "success":
@@ -2182,6 +3084,9 @@ def learn_label():
 
         "label":
             label,
+
+        "original_class":
+            original_class,
 
         "message":
             f"Learned this object as {label}.",
@@ -2199,7 +3104,26 @@ def learn_label():
         "total_learned":
             get_total_learned_count(
                 user_name
-            )
+            ),
+
+        "learned_this_session":
+            session[
+                "learned_this_session"
+            ],
+
+        "training_examples":
+            get_training_example_count(
+                user_name
+            ),
+
+        "training_saved":
+            training_result.get(
+                "success",
+                False
+            ),
+
+        "training":
+            training_result
 
     })
 
@@ -2214,7 +3138,10 @@ def delete_learned_label():
     data = request.get_json() or {}
 
     user_name = (
-        data.get("user")
+        str(
+            data.get("user")
+            or "Guest"
+        ).strip()
         or "Guest"
     )
 
@@ -2252,9 +3179,487 @@ def delete_learned_label():
                 if deleted
                 else
                 "Learned label not found."
+            ),
+
+        "total_learned":
+            get_total_learned_count(
+                user_name
             )
 
     })
+
+
+# ============================================================
+# TRAINING STATUS
+# ============================================================
+
+@app.get("/training-status")
+def get_training_status():
+
+    return jsonify({
+
+        "success":
+            True,
+
+        **training_status
+
+    })
+
+
+# ============================================================
+# TRAIN MODEL
+#
+# This is intentionally separate from "learning".
+#
+# Learning = storing the label/example.
+#
+# Training = actually fine-tuning a YOLO model.
+#
+# Because YOLO custom training requires a properly constructed
+# dataset, this endpoint checks the available examples first.
+# ============================================================
+
+@app.post("/train")
+def train_model():
+
+    global training_status
+
+    if training_status["running"]:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                "Training is already running."
+
+        }), 409
+
+    data = request.get_json() or {}
+
+    user_name = (
+        str(
+            data.get("user")
+            or "Guest"
+        ).strip()
+        or "Guest"
+    )
+
+    epochs = data.get(
+        "epochs",
+        20
+    )
+
+    try:
+
+        epochs = int(epochs)
+
+    except Exception:
+
+        epochs = 20
+
+    epochs = max(
+        1,
+        min(
+            epochs,
+            100
+        )
+    )
+
+    examples = get_training_examples(
+        user_name
+    )
+
+    if not examples:
+
+        return jsonify({
+
+            "success":
+                False,
+
+            "error":
+                (
+                    "There are no training examples yet. "
+                    "Click an object, choose Learn, and "
+                    "provide a label first."
+                ),
+
+            "training_examples":
+                0
+
+        }), 400
+
+    # --------------------------------------------------------
+    # Start background training.
+    # --------------------------------------------------------
+
+    training_status = {
+
+        "running":
+            True,
+
+        "message":
+            (
+                f"Training started using "
+                f"{len(examples)} examples."
+            ),
+
+        "started_at":
+            datetime.now().isoformat(),
+
+        "finished_at":
+            None,
+
+        "error":
+            None
+
+    }
+
+    thread = threading.Thread(
+        target=run_training,
+        args=(
+            user_name,
+            epochs
+        ),
+        daemon=True
+    )
+
+    thread.start()
+
+    return jsonify({
+
+        "success":
+            True,
+
+        "message":
+            (
+                "Training started in the background."
+            ),
+
+        "training_examples":
+            len(examples),
+
+        "epochs":
+            epochs
+
+    })
+
+
+# ============================================================
+# BACKGROUND TRAINING
+#
+# NOTE:
+# The saved crop examples are intended as a starting dataset.
+# For production-quality custom detection, collect many varied
+# examples under different lighting, positions, distances and
+# backgrounds.
+# ============================================================
+
+def run_training(
+    user_name,
+    epochs
+):
+
+    global model
+    global training_status
+
+    with training_lock:
+
+        try:
+
+            examples = get_training_examples(
+                user_name
+            )
+
+            if not examples:
+
+                raise RuntimeError(
+                    "No training examples found."
+                )
+
+            classes = load_training_classes()
+
+            if not classes:
+
+                raise RuntimeError(
+                    "No training classes found."
+                )
+
+            # ------------------------------------------------
+            # Create training dataset structure.
+            # ------------------------------------------------
+
+            dataset_root = os.path.join(
+                TRAINING_DIR,
+                "dataset"
+            )
+
+            train_images = os.path.join(
+                dataset_root,
+                "images",
+                "train"
+            )
+
+            train_labels = os.path.join(
+                dataset_root,
+                "labels",
+                "train"
+            )
+
+            os.makedirs(
+                train_images,
+                exist_ok=True
+            )
+
+            os.makedirs(
+                train_labels,
+                exist_ok=True
+            )
+
+            # ------------------------------------------------
+            # Copy crop examples into dataset.
+            # ------------------------------------------------
+
+            import shutil
+
+            valid_examples = 0
+
+            for example in examples:
+
+                crop_path = example[
+                    "crop_path"
+                ]
+
+                if not os.path.exists(
+                    crop_path
+                ):
+                    continue
+
+                image_name = os.path.basename(
+                    crop_path
+                )
+
+                destination_image = os.path.join(
+                    train_images,
+                    image_name
+                )
+
+                shutil.copy2(
+                    crop_path,
+                    destination_image
+                )
+
+                label_name = (
+                    os.path.splitext(
+                        image_name
+                    )[0]
+                    + ".txt"
+                )
+
+                class_id = int(
+                    classes[
+                        example[
+                            "learned_label"
+                        ]
+                    ]
+                )
+
+                destination_label = os.path.join(
+                    train_labels,
+                    label_name
+                )
+
+                with open(
+                    destination_label,
+                    "w",
+                    encoding="utf-8"
+                ) as file:
+
+                    file.write(
+                        f"{class_id} "
+                        f"0.5 0.5 1.0 1.0\n"
+                    )
+
+                valid_examples += 1
+
+            if valid_examples == 0:
+
+                raise RuntimeError(
+                    "No valid training images found."
+                )
+
+            # ------------------------------------------------
+            # Create dataset YAML.
+            # ------------------------------------------------
+
+            names = [
+                None
+            ] * len(classes)
+
+            for name, class_id in classes.items():
+
+                class_id = int(class_id)
+
+                while len(names) <= class_id:
+                    names.append(None)
+
+                names[class_id] = name
+
+            names = [
+                name
+                if name
+                else f"class_{index}"
+                for index, name
+                in enumerate(names)
+            ]
+
+            yaml_path = os.path.join(
+                dataset_root,
+                "data.yaml"
+            )
+
+            yaml_lines = [
+
+                f"path: {os.path.abspath(dataset_root)}",
+
+                "train: images/train",
+
+                "val: images/train",
+
+                f"nc: {len(names)}",
+
+                "names:"
+
+            ]
+
+            for index, name in enumerate(names):
+
+                escaped_name = str(
+                    name
+                ).replace(
+                    "'",
+                    "''"
+                )
+
+                yaml_lines.append(
+                    f"  {index}: '{escaped_name}'"
+                )
+
+            with open(
+                yaml_path,
+                "w",
+                encoding="utf-8"
+            ) as file:
+
+                file.write(
+                    "\n".join(
+                        yaml_lines
+                    )
+                )
+
+            training_status[
+                "message"
+            ] = (
+                f"Training YOLO model with "
+                f"{valid_examples} examples."
+            )
+
+            # ------------------------------------------------
+            # Train
+            # ------------------------------------------------
+
+            training_model = YOLO(
+                MODEL_NAME
+            )
+
+            training_model.train(
+
+                data=yaml_path,
+
+                epochs=epochs,
+
+                imgsz=IMAGE_SIZE,
+
+                project=TRAINING_DIR,
+
+                name="vaishu_custom_model",
+
+                exist_ok=True,
+
+                verbose=True
+
+            )
+
+            # ------------------------------------------------
+            # Find resulting model.
+            # ------------------------------------------------
+
+            best_model = os.path.join(
+
+                TRAINING_DIR,
+
+                "vaishu_custom_model",
+
+                "weights",
+
+                "best.pt"
+
+            )
+
+            if os.path.exists(
+                best_model
+            ):
+
+                # Do not automatically replace the running
+                # model. Save it separately and report it.
+
+                training_status[
+                    "message"
+                ] = (
+                    "Training completed. "
+                    f"Model saved at {best_model}"
+                )
+
+            else:
+
+                training_status[
+                    "message"
+                ] = (
+                    "Training completed, but "
+                    "best.pt was not found."
+                )
+
+            training_status[
+                "running"
+            ] = False
+
+            training_status[
+                "finished_at"
+            ] = datetime.now().isoformat()
+
+        except Exception as exc:
+
+            print(
+                "VAISHU training error:",
+                exc
+            )
+
+            training_status[
+                "running"
+            ] = False
+
+            training_status[
+                "error"
+            ] = str(exc)
+
+            training_status[
+                "message"
+            ] = "Training failed."
+
+            training_status[
+                "finished_at"
+            ] = datetime.now().isoformat()
 
 
 # ============================================================
@@ -2457,9 +3862,6 @@ def download_pdf():
             "Guest"
         )
 
-        # If frontend sends logs, use them.
-        # Otherwise retrieve database logs.
-
         logs = data.get(
             "logs"
         )
@@ -2542,6 +3944,19 @@ def download_pdf():
 
         for entry in logs:
 
+            try:
+
+                confidence_value = float(
+                    entry.get(
+                        "confidence",
+                        0
+                    )
+                )
+
+            except Exception:
+
+                confidence_value = 0
+
             table_data.append([
 
                 str(
@@ -2558,7 +3973,9 @@ def download_pdf():
                     )
                 ),
 
-                f"{float(entry.get('confidence', 0)) * 100:.1f}%",
+                (
+                    f"{confidence_value * 100:.1f}%"
+                ),
 
                 str(
                     entry.get(
@@ -2682,7 +4099,17 @@ def health():
         "memory_database":
             os.path.exists(
                 DATABASE
-            )
+            ),
+
+        "training_directory":
+            os.path.exists(
+                TRAINING_DIR
+            ),
+
+        "training_running":
+            training_status[
+                "running"
+            ]
 
     })
 
@@ -2701,8 +4128,10 @@ if __name__ == "__main__":
     print()
     print("Vision model :", MODEL_NAME)
     print("Confidence   :", CONFIDENCE_THRESHOLD)
+    print("Announce at  :", ANNOUNCE_CONFIDENCE)
     print("Image size   :", IMAGE_SIZE)
     print("Memory       :", DATABASE)
+    print("Training     :", TRAINING_DIR)
     print()
     print("Open:")
     print("http://127.0.0.1:5000")
