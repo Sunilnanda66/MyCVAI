@@ -18,14 +18,14 @@
 
 body {
     margin: 0;
-    background: #101318;
+    background: #0b0f14;
     color: white;
     font-family: Arial, Helvetica, sans-serif;
 }
 
 header {
     padding: 18px 25px;
-    background: #171b22;
+    background: #151a21;
     border-bottom: 1px solid #303641;
 }
 
@@ -36,20 +36,21 @@ header h1 {
 
 header p {
     margin: 6px 0 0;
-    color: #b9c0ca;
+    color: #aeb6c1;
 }
 
 .container {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
-    gap: 20px;
-    padding: 20px;
+    grid-template-columns: minmax(0, 2fr) minmax(350px, 1fr);
+    gap: 18px;
+    padding: 18px;
 }
 
-.camera-section {
-    background: #171b22;
-    padding: 15px;
+.camera-section,
+.panel {
+    background: #151a21;
     border-radius: 15px;
+    padding: 15px;
 }
 
 .camera-wrapper {
@@ -71,7 +72,52 @@ header p {
     top: 0;
     width: 100%;
     height: 100%;
-    pointer-events: none;
+
+    /* IMPORTANT:
+       Bounding boxes must be clickable. */
+    pointer-events: auto;
+}
+
+.big-status {
+    font-size: 20px;
+    font-weight: bold;
+    padding: 15px;
+    border-radius: 12px;
+    background: #202630;
+    margin-bottom: 15px;
+    transition: 0.3s;
+}
+
+.big-status.listening {
+    background: #123d65;
+    border: 2px solid #2b9cff;
+    animation: listeningPulse 1.2s infinite;
+}
+
+.big-status.paused {
+    background: #4a3210;
+    border: 2px solid #ffb020;
+}
+
+.big-status.new {
+    background: #123d25;
+    border: 2px solid #25d366;
+}
+
+@keyframes listeningPulse {
+
+    0% {
+        box-shadow: 0 0 5px rgba(43,156,255,.4);
+    }
+
+    50% {
+        box-shadow: 0 0 30px rgba(43,156,255,.9);
+    }
+
+    100% {
+        box-shadow: 0 0 5px rgba(43,156,255,.4);
+    }
+
 }
 
 .controls {
@@ -85,14 +131,11 @@ button,
 select {
 
     border: none;
-
     border-radius: 10px;
-
-    padding: 13px 18px;
-
-    font-size: 16px;
-
+    padding: 13px 16px;
+    font-size: 15px;
     cursor: pointer;
+
 }
 
 button {
@@ -101,7 +144,7 @@ button {
 }
 
 button:hover {
-    opacity: 0.85;
+    opacity: .85;
 }
 
 button.danger {
@@ -112,79 +155,33 @@ button.success {
     background: #198754;
 }
 
+button.listen {
+    background: #146c94;
+}
+
+button.listening {
+    background: #0d6efd;
+    animation: listeningButton 1s infinite;
+}
+
+@keyframes listeningButton {
+
+    50% {
+        transform: scale(1.04);
+        box-shadow: 0 0 20px rgba(13,110,253,.8);
+    }
+
+}
+
 select {
     background: #252b34;
     color: white;
 }
 
-.panel {
-    background: #171b22;
-    border-radius: 15px;
-    padding: 18px;
-}
-
-.panel h2 {
-    margin-top: 0;
-}
-
-.status {
-    padding: 12px;
-    background: #202630;
-    border-radius: 10px;
-    margin-bottom: 12px;
-}
-
-.status strong {
-    color: #5ca8ff;
-}
-
-.detection-list {
-    max-height: 420px;
-    overflow-y: auto;
-}
-
-.detection-item {
-    padding: 12px;
-    margin-bottom: 8px;
-    background: #222831;
-    border-radius: 10px;
-    border-left: 4px solid #3d8bfd;
-}
-
-.detection-name {
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.confidence {
-    font-size: 14px;
-    color: #aeb6c1;
-}
-
-.position {
-    margin-top: 5px;
-    font-size: 14px;
-}
-
-.log {
-    height: 220px;
-    overflow-y: auto;
-    background: #080a0d;
-    padding: 12px;
-    border-radius: 10px;
-    font-family: Consolas, monospace;
-    font-size: 14px;
-}
-
-.log-entry {
-    padding: 7px 0;
-    border-bottom: 1px solid #222;
-}
-
 .voice-box {
     display: flex;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 #question {
@@ -196,19 +193,351 @@ select {
     color: white;
 }
 
-.big-status {
-    font-size: 20px;
-    font-weight: bold;
-    padding: 15px;
-    border-radius: 12px;
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.stat {
     background: #202630;
-    margin-bottom: 15px;
+    border-radius: 10px;
+    padding: 12px;
+}
+
+.stat-number {
+    font-size: 26px;
+    font-weight: bold;
+    color: #5ca8ff;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #aeb6c1;
+    margin-top: 3px;
+}
+
+.section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    margin-bottom: 8px;
+}
+
+.section-title h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.badge {
+    background: #303844;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+}
+
+.detection-list {
+    max-height: 330px;
+    overflow-y: auto;
+}
+
+.detection-item {
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #202630;
+    border-radius: 10px;
+    border-left: 4px solid #3d8bfd;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.detection-item:hover {
+    background: #2a313d;
+    transform: translateX(2px);
+}
+
+.detection-item.new {
+    border-left-color: #20c997;
+}
+
+.detection-item.detected {
+    border-left-color: #ff3b30;
+}
+
+.detection-item.unknown {
+    border-left-color: #ffc107;
+}
+
+.detection-name {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+.confidence {
+    font-size: 13px;
+    color: #aeb6c1;
+    margin-top: 4px;
+}
+
+.position {
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.state-text {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.new-text {
+    color: #20c997;
+}
+
+.detected-text {
+    color: #ff6258;
+}
+
+.unknown-text {
+    color: #ffc107;
+}
+
+.log {
+    height: 190px;
+    overflow-y: auto;
+    background: #080a0d;
+    padding: 12px;
+    border-radius: 10px;
+    font-family: Consolas, monospace;
+    font-size: 13px;
+}
+
+.log-entry {
+    padding: 7px 0;
+    border-bottom: 1px solid #222;
 }
 
 .help {
     color: #aeb6c1;
     line-height: 1.5;
+    font-size: 13px;
 }
+
+
+/* =========================================================
+   LISTENING OVERLAY
+   ========================================================= */
+
+#listeningOverlay {
+
+    display: none;
+
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 1000;
+
+    background:
+        rgba(5, 12, 22, .94);
+
+    align-items: center;
+
+    justify-content: center;
+
+    text-align: center;
+
+}
+
+#listeningOverlay.active {
+    display: flex;
+}
+
+.listening-card {
+
+    width: min(600px, 90%);
+
+    background: #111923;
+
+    border: 2px solid #218cff;
+
+    border-radius: 25px;
+
+    padding: 45px 30px;
+
+    box-shadow:
+        0 0 60px rgba(33,140,255,.35);
+
+}
+
+.listen-animation {
+
+    width: 120px;
+    height: 120px;
+
+    margin: auto auto 25px;
+
+    border-radius: 50%;
+
+    border: 5px solid #218cff;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    font-size: 45px;
+
+    animation:
+        listenPulse 1.2s infinite;
+
+}
+
+@keyframes listenPulse {
+
+    0% {
+        transform: scale(.9);
+        box-shadow:
+            0 0 10px rgba(33,140,255,.5);
+    }
+
+    50% {
+        transform: scale(1.1);
+        box-shadow:
+            0 0 45px rgba(33,140,255,1);
+    }
+
+    100% {
+        transform: scale(.9);
+        box-shadow:
+            0 0 10px rgba(33,140,255,.5);
+    }
+
+}
+
+.listening-card h1 {
+    margin: 0;
+    font-size: 32px;
+}
+
+.listening-card p {
+    color: #aeb6c1;
+}
+
+
+/* =========================================================
+   LEARN MODAL
+   ========================================================= */
+
+#learnModal {
+
+    display: none;
+
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 1100;
+
+    background:
+        rgba(0,0,0,.75);
+
+    align-items: center;
+
+    justify-content: center;
+
+}
+
+#learnModal.active {
+    display: flex;
+}
+
+.learn-card {
+
+    width: min(500px, 90%);
+
+    background: #171d26;
+
+    border-radius: 18px;
+
+    padding: 25px;
+
+}
+
+.learn-card h2 {
+    margin-top: 0;
+}
+
+.learn-info {
+
+    background: #202630;
+
+    padding: 12px;
+
+    border-radius: 10px;
+
+    margin-bottom: 15px;
+
+}
+
+#learnLabel {
+
+    width: 100%;
+
+    padding: 13px;
+
+    border-radius: 10px;
+
+    border: 1px solid #46505e;
+
+    background: #0d1117;
+
+    color: white;
+
+    font-size: 16px;
+
+}
+
+.learn-buttons {
+
+    display: flex;
+
+    gap: 10px;
+
+    margin-top: 15px;
+
+}
+
+.learn-buttons button {
+    flex: 1;
+}
+
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+
+.navigation {
+
+    margin-top: 12px;
+
+    background: #202630;
+
+    border-radius: 10px;
+
+    padding: 12px;
+
+    color: #d9e2ec;
+
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 
 @media(max-width: 900px) {
 
@@ -222,15 +551,16 @@ select {
 
 </head>
 
+
 <body>
+
 
 <header>
 
 <h1>🧠 Vaishu AI Vision Assistant</h1>
 
 <p>
-Your visual assistant for object detection, awareness,
-voice assistance and accessibility.
+Visual detection • memory • learning • voice assistance
 </p>
 
 </header>
@@ -239,21 +569,27 @@ voice assistance and accessibility.
 <div class="container">
 
 
-<!-- ========================================================= -->
-<!-- CAMERA -->
-<!-- ========================================================= -->
+<!-- =====================================================
+     CAMERA
+====================================================== -->
 
 <section class="camera-section">
 
-<div class="big-status" id="assistantStatus">
+<div
+    class="big-status"
+    id="assistantStatus">
+
 Vaishu is waiting to start.
+
 </div>
+
 
 <div class="camera-wrapper">
 
-<video id="video"
-       autoplay
-       playsinline>
+<video
+    id="video"
+    autoplay
+    playsinline>
 </video>
 
 <canvas id="overlay"></canvas>
@@ -264,27 +600,48 @@ Vaishu is waiting to start.
 <div class="controls">
 
 <select id="cameraSelect">
+
 <option value="">
 Select camera
 </option>
+
 </select>
 
-<button onclick="startCamera()"
-        class="success">
-Start Camera
+
+<button
+    onclick="startCamera()"
+    class="success">
+
+▶ Start Camera
+
 </button>
 
-<button onclick="stopCamera()"
-        class="danger">
-Stop Camera
+
+<button
+    onclick="stopCamera()"
+    class="danger">
+
+■ Stop
+
 </button>
 
-<button onclick="toggleVoice()">
-🔊 Voice
+
+<button
+    onclick="toggleVoice()"
+    id="voiceButton">
+
+🔊 Voice ON
+
 </button>
 
-<button onclick="startListening()">
+
+<button
+    onclick="toggleListening()"
+    id="askButton"
+    class="listen">
+
 🎤 Ask Vaishu
+
 </button>
 
 </div>
@@ -292,8 +649,9 @@ Stop Camera
 
 <div class="voice-box">
 
-<input id="question"
-       placeholder="Ask Vaishu about what the camera sees...">
+<input
+    id="question"
+    placeholder="Type a question for Vaishu...">
 
 <button onclick="askVaishu()">
 Ask
@@ -301,50 +659,225 @@ Ask
 
 </div>
 
+
+<div
+    class="navigation"
+    id="navigation">
+
+Vaishu is ready.
+
+</div>
+
 </section>
 
 
-<!-- ========================================================= -->
-<!-- RIGHT PANEL -->
-<!-- ========================================================= -->
+<!-- =====================================================
+     RIGHT PANEL
+====================================================== -->
 
 <section class="panel">
 
-<h2>👁 Current Detections</h2>
 
-<div id="detections"
-     class="detection-list">
+<!-- STATS -->
+
+<div class="stats">
+
+<div class="stat">
+
+<div
+    class="stat-number"
+    id="totalLearned">
+
+0
+
+</div>
+
+<div class="stat-label">
+
+🧠 TOTAL LEARNED
+
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<div
+    class="stat-number"
+    id="sessionLearned">
+
+0
+
+</div>
+
+<div class="stat-label">
+
+✨ NEW THIS SESSION
+
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<div
+    class="stat-number"
+    id="newCount">
+
+0
+
+</div>
+
+<div class="stat-label">
+
+🆕 NEW DETECTIONS
+
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<div
+    class="stat-number"
+    id="activeCount">
+
+0
+
+</div>
+
+<div class="stat-label">
+
+👁 ACTIVE OBJECTS
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- NEW -->
+
+<div class="section-title">
+
+<h2>
+🆕 New Detections
+</h2>
+
+<span
+    class="badge"
+    id="newBadge">
+
+0
+
+</span>
+
+</div>
+
+
+<div
+    id="newDetections"
+    class="detection-list">
+
+Waiting for new detections.
+
+</div>
+
+
+<!-- NEEDS LABEL -->
+
+<div class="section-title">
+
+<h2>
+❓ Ask Me To Learn
+</h2>
+
+<span
+    class="badge"
+    id="labelBadge">
+
+0
+
+</span>
+
+</div>
+
+
+<div
+    id="needsLabel"
+    class="detection-list">
+
+No objects waiting for a label.
+
+</div>
+
+
+<!-- ALL CURRENT -->
+
+<div class="section-title">
+
+<h2>
+👁 Current Detections
+</h2>
+
+<span
+    class="badge"
+    id="detectionBadge">
+
+0
+
+</span>
+
+</div>
+
+
+<div
+    id="detections"
+    class="detection-list">
 
 No detections yet.
 
 </div>
 
 
-<h2>🔊 Accessibility Log</h2>
+<!-- LOG -->
 
-<div id="log"
-     class="log">
+<div class="section-title">
+
+<h2>
+🔊 Accessibility Log
+</h2>
 
 </div>
 
 
-<h2>ℹ️ Vaishu</h2>
+<div
+    id="log"
+    class="log">
+
+</div>
+
 
 <div class="help">
 
 <p>
-Vaishu identifies objects and reports their approximate
-position and confidence.
+<strong>Green box</strong> = newly detected.
 </p>
 
 <p>
-For blind users, voice announcements can describe
-detected objects.
+<strong>Red box</strong> = already detected and announced.
 </p>
 
 <p>
-For deaf users, the detection log provides a clear
-visual record of detections and confidence levels.
+<strong>Yellow box</strong> = Vaishu needs you to provide a label.
+</p>
+
+<p>
+Click any bounding box to pause detection and teach Vaishu.
 </p>
 
 </div>
@@ -354,35 +887,142 @@ visual record of detections and confidence levels.
 </div>
 
 
+<!-- =====================================================
+     LISTENING OVERLAY
+====================================================== -->
+
+<div id="listeningOverlay">
+
+<div class="listening-card">
+
+<div class="listen-animation">
+🎤
+</div>
+
+<h1>
+I'm Listening
+</h1>
+
+<p id="listeningText">
+Ask Vaishu anything about what you see.
+</p>
+
+<p>
+Detection is paused while I listen.
+</p>
+
+<button
+    onclick="toggleListening()"
+    class="listening">
+
+⏹ Stop Listening
+
+</button>
+
+</div>
+
+</div>
+
+
+<!-- =====================================================
+     LEARN MODAL
+====================================================== -->
+
+<div id="learnModal">
+
+<div class="learn-card">
+
+<h2>
+🧠 Teach Vaishu
+</h2>
+
+<div
+    class="learn-info"
+    id="learnInfo">
+
+</div>
+
+<p>
+Should I learn this object?
+</p>
+
+<input
+    id="learnLabel"
+    placeholder="Enter a name, e.g. my bottle">
+
+<div class="learn-buttons">
+
+<button
+    onclick="confirmLearning()"
+    class="success">
+
+✓ Yes, Learn
+
+</button>
+
+<button
+    onclick="closeLearnModal()"
+    class="danger">
+
+✕ Cancel
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+
 <script>
 
-let video = document.getElementById("video");
-let overlay = document.getElementById("overlay");
 
-let ctx = overlay.getContext("2d");
+// ============================================================
+// GLOBAL STATE
+// ============================================================
+
+let video =
+    document.getElementById("video");
+
+let overlay =
+    document.getElementById("overlay");
+
+let ctx =
+    overlay.getContext("2d");
 
 let cameraStream = null;
 
 let detecting = false;
 
+let listening = false;
+
 let voiceEnabled = true;
+
+let recognition = null;
 
 let userName = "";
 
 let latestDetections = [];
 
-let lastAnnouncements = {};
+let selectedDetection = null;
 
-let lastDetectionSignature = "";
+let sessionLearned = 0;
+
+let lastDetectionTime = 0;
 
 
 // ============================================================
-// VAISHU VOICE
+// SPEECH
 // ============================================================
 
 function speak(text) {
 
     if (!voiceEnabled) {
+        return;
+    }
+
+    if (listening) {
         return;
     }
 
@@ -392,41 +1032,46 @@ function speak(text) {
 
     window.speechSynthesis.cancel();
 
-    let speech =
+    const speech =
         new SpeechSynthesisUtterance(text);
 
-    speech.rate = 0.92;
+    speech.rate = .92;
+
     speech.pitch = 1.05;
-    speech.volume = 1.0;
 
-    /*
-     * Prefer a female English voice when the
-     * browser exposes one.
-     */
+    speech.volume = 1;
 
-    let voices =
+    const voices =
         window.speechSynthesis.getVoices();
 
-    let preferred =
+    const preferred =
         voices.find(v =>
             /female|samantha|zira|google us english/i
             .test(v.name)
         );
-
-    if (!preferred) {
-
-        preferred =
-            voices.find(v =>
-                v.lang &&
-                v.lang.toLowerCase().startsWith("en")
-            );
-    }
 
     if (preferred) {
         speech.voice = preferred;
     }
 
     window.speechSynthesis.speak(speech);
+}
+
+
+// ============================================================
+// STOP VOICE IMMEDIATELY
+// ============================================================
+
+function stopVoiceImmediately() {
+
+    if ("speechSynthesis" in window) {
+
+        window.speechSynthesis.cancel();
+
+        window.speechSynthesis.pause();
+
+    }
+
 }
 
 
@@ -439,128 +1084,109 @@ function addLog(message) {
     const log =
         document.getElementById("log");
 
-    const now =
-        new Date().toLocaleTimeString();
-
     const entry =
         document.createElement("div");
 
     entry.className =
         "log-entry";
 
+    const now =
+        new Date().toLocaleTimeString();
+
     entry.innerHTML =
-        `<strong>[${now}]</strong> ${message}`;
+        `<strong>[${now}]</strong> ${escapeHtml(message)}`;
 
     log.prepend(entry);
+
 }
 
 
 // ============================================================
-// USER NAME
+// STATUS
 // ============================================================
 
-function welcomeUser() {
+function setStatus(
+    text,
+    mode = ""
+) {
 
-    let storedName =
-        localStorage.getItem("vaishu_user_name");
-
-    if (storedName) {
-
-        userName = storedName;
-
-        speak(
-            `Hello ${userName}. ` +
-            `I'm Vaishu. ` +
-            `I'm ready to help you.`
+    const status =
+        document.getElementById(
+            "assistantStatus"
         );
 
-        addLog(
-            `Vaishu welcomed ${userName}.`
-        );
+    status.textContent =
+        text;
 
-        return;
-    }
+    status.className =
+        "big-status " + mode;
 
-    setTimeout(() => {
-
-        let name =
-            prompt(
-                "Hello, I'm Vaishu. May I know your name?"
-            );
-
-        if (name && name.trim()) {
-
-            userName =
-                name.trim();
-
-            localStorage.setItem(
-                "vaishu_user_name",
-                userName
-            );
-
-            speak(
-                `Nice to meet you ${userName}. ` +
-                `I'm Vaishu. I'm ready to help you.`
-            );
-
-            addLog(
-                `User identified as ${userName}.`
-            );
-        }
-
-    }, 700);
 }
 
 
 // ============================================================
-// CAMERA ENUMERATION
+// CAMERA LIST
 // ============================================================
 
 async function loadCameras() {
 
     const select =
-        document.getElementById("cameraSelect");
+        document.getElementById(
+            "cameraSelect"
+        );
 
     try {
 
         const devices =
-            await navigator.mediaDevices.enumerateDevices();
-
-        select.innerHTML = "";
+            await navigator.mediaDevices
+                .enumerateDevices();
 
         const cameras =
             devices.filter(
-                d => d.kind === "videoinput"
+                d =>
+                    d.kind === "videoinput"
             );
 
-        cameras.forEach((camera, index) => {
+        select.innerHTML = "";
 
-            const option =
-                document.createElement("option");
+        cameras.forEach(
+            (camera, index) => {
 
-            option.value =
-                camera.deviceId;
+                const option =
+                    document.createElement(
+                        "option"
+                    );
 
-            option.textContent =
-                camera.label ||
-                `Camera ${index + 1}`;
+                option.value =
+                    camera.deviceId;
 
-            select.appendChild(option);
+                option.textContent =
+                    camera.label ||
+                    `Camera ${index + 1}`;
 
-        });
+                select.appendChild(
+                    option
+                );
 
-        if (cameras.length === 0) {
+            }
+        );
+
+        if (!cameras.length) {
 
             select.innerHTML =
-                "<option>No cameras found</option>";
+                `<option>
+                    No cameras found
+                </option>`;
+
         }
 
     } catch (error) {
 
         addLog(
-            "Could not enumerate cameras: " +
+            "Camera enumeration error: " +
             error.message
         );
+
     }
 }
 
@@ -573,15 +1199,21 @@ async function startCamera() {
 
     try {
 
+        if (listening) {
+            stopListening();
+        }
+
         stopCamera();
 
         const select =
-            document.getElementById("cameraSelect");
+            document.getElementById(
+                "cameraSelect"
+            );
 
         const deviceId =
             select.value;
 
-        let constraints = {
+        const constraints = {
 
             video: {
 
@@ -601,39 +1233,40 @@ async function startCamera() {
 
         };
 
-
         if (deviceId) {
 
             constraints.video.deviceId = {
                 exact: deviceId
             };
+
         }
 
-
         cameraStream =
-            await navigator.mediaDevices
-                .getUserMedia(constraints);
+            await navigator
+                .mediaDevices
+                .getUserMedia(
+                    constraints
+                );
 
         video.srcObject =
             cameraStream;
 
         detecting = true;
 
-        document.getElementById(
-            "assistantStatus"
-        ).textContent =
-            "Vaishu is watching.";
+        setStatus(
+            "🟢 Vaishu is watching.",
+            "new"
+        );
 
         addLog(
-            "Camera started successfully."
+            "Camera started."
         );
 
         speak(
-            `Camera started. ` +
-            `I'm ready, ${userName || "there"}.`
+            `Camera started. I'm ready ${
+                userName || "there"
+            }.`
         );
-
-        await loadCameras();
 
         detectionLoop();
 
@@ -641,20 +1274,17 @@ async function startCamera() {
 
         detecting = false;
 
-        document.getElementById(
-            "assistantStatus"
-        ).textContent =
-            "Camera could not be opened.";
+        setStatus(
+            "Camera could not be opened."
+        );
 
         addLog(
             "Camera error: " +
             error.message
         );
 
-        speak(
-            "I'm sorry. I could not open the camera."
-        );
     }
+
 }
 
 
@@ -670,19 +1300,28 @@ function stopCamera() {
 
         cameraStream
             .getTracks()
-            .forEach(track =>
-                track.stop()
+            .forEach(
+                track =>
+                    track.stop()
             );
 
         cameraStream = null;
+
     }
 
     video.srcObject = null;
 
-    document.getElementById(
-        "assistantStatus"
-    ).textContent =
-        "Vaishu is waiting to start.";
+    ctx.clearRect(
+        0,
+        0,
+        overlay.width,
+        overlay.height
+    );
+
+    setStatus(
+        "Vaishu is waiting to start."
+    );
+
 }
 
 
@@ -690,40 +1329,39 @@ function stopCamera() {
 // DETECTION LOOP
 // ============================================================
 
-let lastDetectionTime = 0;
-
 async function detectionLoop() {
 
-    if (!detecting) {
+    if (!detecting || listening) {
         return;
     }
 
-    /*
-     * Do not send every browser frame.
-     * Around 3-5 requests per second is
-     * much easier on the computer.
-     */
+    const now =
+        Date.now();
 
-    const now = Date.now();
-
-    if (now - lastDetectionTime < 250) {
+    if (
+        now - lastDetectionTime <
+        250
+    ) {
 
         requestAnimationFrame(
             detectionLoop
         );
 
         return;
+
     }
 
-    lastDetectionTime = now;
-
+    lastDetectionTime =
+        now;
 
     if (video.readyState >= 2) {
 
         try {
 
             const canvas =
-                document.createElement("canvas");
+                document.createElement(
+                    "canvas"
+                );
 
             canvas.width =
                 video.videoWidth;
@@ -742,16 +1380,15 @@ async function detectionLoop() {
                 canvas.height
             );
 
-
             const blob =
-                await new Promise(resolve =>
-                    canvas.toBlob(
-                        resolve,
-                        "image/jpeg",
-                        0.82
-                    )
+                await new Promise(
+                    resolve =>
+                        canvas.toBlob(
+                            resolve,
+                            "image/jpeg",
+                            .82
+                        )
                 );
-
 
             const formData =
                 new FormData();
@@ -762,6 +1399,12 @@ async function detectionLoop() {
                 "frame.jpg"
             );
 
+            // IMPORTANT:
+            // Send the actual user to Flask.
+            formData.append(
+                "user",
+                userName || "Guest"
+            );
 
             const response =
                 await fetch(
@@ -772,10 +1415,12 @@ async function detectionLoop() {
                     }
                 );
 
-
             const data =
                 await response.json();
 
+            if (!detecting || listening) {
+                return;
+            }
 
             if (data.success) {
 
@@ -786,12 +1431,17 @@ async function detectionLoop() {
                     latestDetections
                 );
 
-                updateDetectionPanel(
-                    latestDetections
+                updateAllPanels(
+                    latestDetections,
+                    data
                 );
 
-                announceDetections(
-                    latestDetections
+                processNewDetections(
+                    data
+                );
+
+                updateNavigation(
+                    data
                 );
 
             } else {
@@ -800,28 +1450,37 @@ async function detectionLoop() {
                     "Detection error: " +
                     data.error
                 );
+
             }
 
         } catch (error) {
 
-            console.error(error);
+            console.error(
+                error
+            );
 
         }
 
     }
 
+    if (detecting && !listening) {
 
-    requestAnimationFrame(
-        detectionLoop
-    );
+        requestAnimationFrame(
+            detectionLoop
+        );
+
+    }
+
 }
 
 
 // ============================================================
-// DRAW BOUNDING BOXES
+// DRAW DETECTIONS
 // ============================================================
 
-function drawDetections(detections) {
+function drawDetections(
+    detections
+) {
 
     overlay.width =
         video.videoWidth;
@@ -836,301 +1495,1099 @@ function drawDetections(detections) {
         overlay.height
     );
 
+    detections.forEach(
+        det => {
 
-    detections.forEach(det => {
+            const box =
+                det.box;
 
-        const box =
-            det.box;
+            const x =
+                box[0] *
+                overlay.width;
 
-        const x =
-            box[0] * overlay.width;
+            const y =
+                box[1] *
+                overlay.height;
 
-        const y =
-            box[1] * overlay.height;
+            const width =
+                (box[2] - box[0]) *
+                overlay.width;
 
-        const width =
-            (box[2] - box[0])
-            * overlay.width;
-
-        const height =
-            (box[3] - box[1])
-            * overlay.height;
-
-
-        ctx.lineWidth = 4;
-
-        ctx.strokeStyle =
-            "#00ff66";
-
-        ctx.strokeRect(
-            x,
-            y,
-            width,
-            height
-        );
+            const height =
+                (box[3] - box[1]) *
+                overlay.height;
 
 
-        const label =
-            `${det.class} ` +
-            `${det.confidence_percent}%`;
+            // ------------------------------------------------
+            // COLOR
+            // ------------------------------------------------
+
+            let color =
+                "#00ff66";
+
+            if (
+                det.box_state ===
+                "detected"
+            ) {
+
+                // Already announced.
+                color =
+                    "#ff3030";
+
+            } else if (
+                det.box_state ===
+                "unknown"
+            ) {
+
+                // Needs label.
+                color =
+                    "#ffc107";
+
+            } else if (
+                det.state ===
+                "stabilizing"
+            ) {
+
+                color =
+                    "#00aaff";
+
+            }
 
 
-        ctx.font =
-            "bold 18px Arial";
+            ctx.lineWidth =
+                5;
+
+            ctx.strokeStyle =
+                color;
+
+            ctx.strokeRect(
+                x,
+                y,
+                width,
+                height
+            );
 
 
-        const textWidth =
-            ctx.measureText(label).width;
+            // ------------------------------------------------
+            // LABEL
+            // ------------------------------------------------
 
+            const label =
+                `${det.class} ` +
+                `${det.confidence_percent}%`;
 
-        ctx.fillStyle =
-            "rgba(0,0,0,0.75)";
+            ctx.font =
+                "bold 18px Arial";
 
+            const textWidth =
+                ctx.measureText(
+                    label
+                ).width;
 
-        ctx.fillRect(
-            x,
-            Math.max(
-                0,
-                y - 28
-            ),
-            textWidth + 12,
-            28
-        );
+            ctx.fillStyle =
+                "rgba(0,0,0,.80)";
 
+            ctx.fillRect(
+                x,
+                Math.max(
+                    0,
+                    y - 32
+                ),
+                textWidth + 16,
+                32
+            );
 
-        ctx.fillStyle =
-            "#ffffff";
+            ctx.fillStyle =
+                color;
 
+            ctx.fillText(
+                label,
+                x + 8,
+                Math.max(
+                    22,
+                    y - 9
+                )
+            );
 
-        ctx.fillText(
-            label,
-            x + 6,
-            Math.max(
-                20,
-                y - 8
-            )
-        );
+        }
+    );
 
-    });
 }
 
 
 // ============================================================
-// DETECTION PANEL
+// CLICK ON BOUNDING BOX
 // ============================================================
 
-function updateDetectionPanel(
+overlay.addEventListener(
+    "click",
+    function(event) {
+
+        if (
+            listening ||
+            !latestDetections.length
+        ) {
+            return;
+        }
+
+        const rect =
+            overlay.getBoundingClientRect();
+
+        const x =
+            (
+                event.clientX -
+                rect.left
+            ) / rect.width;
+
+        const y =
+            (
+                event.clientY -
+                rect.top
+            ) / rect.height;
+
+
+        for (
+            const det
+            of latestDetections
+        ) {
+
+            const box =
+                det.box;
+
+            if (
+                x >= box[0] &&
+                x <= box[2] &&
+                y >= box[1] &&
+                y <= box[3]
+            ) {
+
+                openLearnModal(
+                    det
+                );
+
+                return;
+
+            }
+
+        }
+
+    }
+);
+
+
+// ============================================================
+// PANELS
+// ============================================================
+
+function updateAllPanels(
+    detections,
+    data
+) {
+
+    document.getElementById(
+        "detectionBadge"
+    ).textContent =
+        detections.length;
+
+
+    document.getElementById(
+        "activeCount"
+    ).textContent =
+        data.active_tracks || 0;
+
+
+    document.getElementById(
+        "totalLearned"
+    ).textContent =
+        data.total_learned || 0;
+
+
+    const newObjects =
+        detections.filter(
+            d =>
+                d.state === "new"
+        );
+
+    const unknownObjects =
+        detections.filter(
+            d =>
+                d.needs_label ||
+                d.state ===
+                "needs_label"
+        );
+
+
+    document.getElementById(
+        "newCount"
+    ).textContent =
+        newObjects.length;
+
+
+    document.getElementById(
+        "newBadge"
+    ).textContent =
+        newObjects.length;
+
+
+    document.getElementById(
+        "labelBadge"
+    ).textContent =
+        unknownObjects.length;
+
+
+    renderDetectionList(
+        document.getElementById(
+            "detections"
+        ),
+        detections
+    );
+
+
+    renderDetectionList(
+        document.getElementById(
+            "newDetections"
+        ),
+        newObjects
+    );
+
+
+    renderNeedsLabel(
+        unknownObjects
+    );
+
+}
+
+
+// ============================================================
+// DETECTION LIST
+// ============================================================
+
+function renderDetectionList(
+    container,
+    detections
+) {
+
+    if (!detections.length) {
+
+        container.innerHTML =
+            "None.";
+
+        return;
+
+    }
+
+    container.innerHTML = "";
+
+    detections.forEach(
+        det => {
+
+            const item =
+                document.createElement(
+                    "div"
+                );
+
+            item.className =
+                "detection-item " +
+                (
+                    det.box_state ===
+                    "detected"
+                    ? "detected"
+                    :
+                    det.box_state ===
+                    "unknown"
+                    ? "unknown"
+                    : "new"
+                );
+
+
+            let stateText =
+                "NEW DETECTION";
+
+            let stateClass =
+                "new-text";
+
+
+            if (
+                det.box_state ===
+                "detected"
+            ) {
+
+                stateText =
+                    "✓ ALREADY DETECTED";
+
+                stateClass =
+                    "detected-text";
+
+            }
+
+
+            if (
+                det.box_state ===
+                "unknown"
+            ) {
+
+                stateText =
+                    "❓ NEEDS LABEL";
+
+                stateClass =
+                    "unknown-text";
+
+            }
+
+
+            item.innerHTML = `
+
+                <div class="detection-name">
+                    ${escapeHtml(det.class)}
+                </div>
+
+                <div class="confidence">
+                    Confidence:
+                    <strong>
+                        ${det.confidence_percent}%
+                    </strong>
+                </div>
+
+                <div class="position">
+                    ${escapeHtml(det.position)}
+                </div>
+
+                <div class="position">
+                    ${escapeHtml(det.distance)}
+                </div>
+
+                <div class="state-text ${stateClass}">
+                    ${stateText}
+                </div>
+
+            `;
+
+
+            item.onclick =
+                () =>
+                    openLearnModal(
+                        det
+                    );
+
+            container.appendChild(
+                item
+            );
+
+        }
+    );
+
+}
+
+
+// ============================================================
+// NEEDS LABEL
+// ============================================================
+
+function renderNeedsLabel(
     detections
 ) {
 
     const container =
         document.getElementById(
-            "detections"
+            "needsLabel"
         );
-
 
     if (!detections.length) {
 
         container.innerHTML =
-            "No objects detected.";
+            "No objects waiting for a label.";
 
         return;
-    }
 
+    }
 
     container.innerHTML = "";
 
+    detections.forEach(
+        det => {
 
-    detections.forEach(det => {
+            const item =
+                document.createElement(
+                    "div"
+                );
 
-        const item =
-            document.createElement("div");
+            item.className =
+                "detection-item unknown";
 
-        item.className =
-            "detection-item";
+            item.innerHTML = `
 
+                <div class="detection-name">
+                    ❓ ${escapeHtml(det.class)}
+                </div>
 
-        item.innerHTML = `
-
-            <div class="detection-name">
-                ${escapeHtml(det.class)}
-            </div>
-
-            <div class="confidence">
-                Confidence:
-                <strong>
+                <div class="confidence">
+                    Confidence:
                     ${det.confidence_percent}%
-                </strong>
-            </div>
+                </div>
 
-            <div class="position">
-                Position:
-                <strong>
-                    ${det.position}
-                </strong>
-            </div>
+                <div class="state-text unknown-text">
+                    CLICK TO TEACH VAISHU
+                </div>
 
-            <div class="position">
-                Approximate distance:
-                <strong>
-                    ${det.distance}
-                </strong>
-            </div>
+            `;
 
-        `;
+            item.onclick =
+                () =>
+                    openLearnModal(
+                        det
+                    );
 
+            container.appendChild(
+                item
+            );
 
-        container.appendChild(item);
+        }
+    );
 
-    });
 }
 
 
 // ============================================================
-// VOICE ANNOUNCEMENT
+// NEW DETECTIONS
 // ============================================================
 
-function announceDetections(
-    detections
+function processNewDetections(
+    data
 ) {
 
-    if (!voiceEnabled) {
+    const newDetections =
+        data.new_detections || [];
+
+    if (!newDetections.length) {
         return;
     }
 
-    if (!detections.length) {
-        return;
-    }
+
+    newDetections.forEach(
+        item => {
+
+            sessionLearned++;
+
+            addLog(
+                `🆕 NEW | ${item.name}`
+            );
+
+        }
+    );
+
+
+    document.getElementById(
+        "sessionLearned"
+    ).textContent =
+        sessionLearned;
 
 
     /*
-     * Only announce the same object again
-     * after a cooldown.
+     * Backend has already decided that
+     * these are new and should be announced.
+     *
+     * Do NOT use a frontend cooldown.
      */
 
-    const now =
-        Date.now();
+    if (!listening) {
 
-
-    const announcements = [];
-
-
-    detections.forEach(det => {
-
-        const key =
-            `${det.class}-${det.position}`;
-
-
-        const previous =
-            lastAnnouncements[key] || 0;
-
-
-        /*
-         * 4 second cooldown.
-         */
-
-        if (
-            now - previous > 4000
-        ) {
-
-            lastAnnouncements[key] =
-                now;
-
-
-            const confidence =
-                Math.round(
-                    det.confidence * 100
-                );
-
-
-            let sentence =
-                `${det.class} ` +
-                `${det.position} of you, ` +
-                `${det.distance}, ` +
-                `confidence ${confidence} percent.`;
-
-
-            announcements.push(
-                sentence
-            );
-
-
-            addLog(
-                `DETECTION | ` +
-                `${det.class} | ` +
-                `${confidence}% | ` +
-                `${det.position} | ` +
-                `${det.distance}`
-            );
-
-        }
-
-    });
-
-
-    if (announcements.length) {
+        const message =
+            newDetections
+                .map(
+                    d => d.message
+                )
+                .join(" ");
 
         speak(
-            announcements.join(" ")
+            message +
+            " Moving to the next object."
         );
+
     }
 
-
-    checkHazards(
-        detections
-    );
 }
 
 
 // ============================================================
-// HAZARDS
+// NAVIGATION
 // ============================================================
 
-function checkHazards(
-    detections
+function updateNavigation(
+    data
 ) {
 
-    const hazardWords = [
+    const nav =
+        document.getElementById(
+            "navigation"
+        );
 
-        "fire",
-        "flame",
-        "smoke",
-        "knife",
-        "scissors",
-        "gun",
-        "weapon"
+    if (data.navigation) {
 
-    ];
+        nav.textContent =
+            data.navigation;
 
+    }
 
-    detections.forEach(det => {
-
-        const name =
-            det.class.toLowerCase();
+}
 
 
-        if (
-            hazardWords.includes(name)
-        ) {
+// ============================================================
+// LEARNING MODAL
+// ============================================================
 
-            const message =
-                `Warning ${userName || ""}. ` +
-                `${det.class} detected ` +
-                `${det.position} of you. ` +
-                `Confidence ` +
-                `${det.confidence_percent} percent.`;
+function openLearnModal(
+    detection
+) {
+
+    if (listening) {
+        return;
+    }
+
+    selectedDetection =
+        detection;
 
 
-            addLog(
-                "⚠️ HAZARD: " +
-                message
+    // Pause detection.
+
+    detecting = false;
+
+
+    // Stop speech immediately.
+
+    stopVoiceImmediately();
+
+
+    setStatus(
+        "⏸ Detection paused — object selected.",
+        "paused"
+    );
+
+
+    const info =
+        document.getElementById(
+            "learnInfo"
+        );
+
+
+    info.innerHTML = `
+
+        <strong>
+            ${escapeHtml(
+                detection.class
+            )}
+        </strong>
+
+        <br><br>
+
+        Confidence:
+        ${detection.confidence_percent}%
+
+        <br>
+
+        Position:
+        ${escapeHtml(
+            detection.position
+        )}
+
+        <br>
+
+        Distance:
+        ${escapeHtml(
+            detection.distance
+        )}
+
+        <br>
+
+        Color:
+        ${escapeHtml(
+            detection.color
+        )}
+
+    `;
+
+
+    document.getElementById(
+        "learnLabel"
+    ).value = "";
+
+
+    document.getElementById(
+        "learnModal"
+    ).classList.add(
+        "active"
+    );
+
+
+    document.getElementById(
+        "learnLabel"
+    ).focus();
+
+
+    addLog(
+        `Object selected: ${detection.class}`
+    );
+
+}
+
+
+// ============================================================
+// CLOSE LEARN
+// ============================================================
+
+function closeLearnModal() {
+
+    document.getElementById(
+        "learnModal"
+    ).classList.remove(
+        "active"
+    );
+
+    selectedDetection = null;
+
+    if (
+        cameraStream &&
+        !listening
+    ) {
+
+        detecting = true;
+
+        setStatus(
+            "🟢 Vaishu is watching.",
+            "new"
+        );
+
+        detectionLoop();
+
+    }
+
+}
+
+
+// ============================================================
+// CONFIRM LEARNING
+// ============================================================
+
+async function confirmLearning() {
+
+    if (!selectedDetection) {
+        return;
+    }
+
+    const label =
+        document.getElementById(
+            "learnLabel"
+        ).value.trim();
+
+
+    if (!label) {
+
+        alert(
+            "Please enter a name for this object."
+        );
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/learn-label",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        user:
+                            userName || "Guest",
+
+                        track_id:
+                            selectedDetection.track_id,
+
+                        label:
+                            label
+
+                    })
+
+                }
             );
 
 
-            speak(message);
+        const data =
+            await response.json();
+
+
+        if (!data.success) {
+
+            alert(
+                data.error ||
+                "Could not learn object."
+            );
+
+            return;
+
         }
 
-    });
+
+        addLog(
+            `🧠 LEARNED: ${label}`
+        );
+
+
+        document.getElementById(
+            "totalLearned"
+        ).textContent =
+            data.total_learned || 0;
+
+
+        speak(
+            `I learned this object as ${label}.`
+        );
+
+
+        closeLearnModal();
+
+
+    } catch (error) {
+
+        addLog(
+            "Learning error: " +
+            error.message
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// ASK VAISHU
+// ============================================================
+
+function toggleListening() {
+
+    if (listening) {
+
+        stopListening();
+
+    } else {
+
+        startListening();
+
+    }
+
+}
+
+
+// ============================================================
+// START CONTINUOUS LISTENING
+// ============================================================
+
+function startListening() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+
+    if (!SpeechRecognition) {
+
+        alert(
+            "Continuous voice input is not supported by this browser."
+        );
+
+        return;
+
+    }
+
+
+    // --------------------------------------------
+    // STOP EVERYTHING ELSE
+    // --------------------------------------------
+
+    detecting = false;
+
+    listening = true;
+
+    stopVoiceImmediately();
+
+
+    setStatus(
+        "🎤 Vaishu is listening...",
+        "listening"
+    );
+
+
+    document.getElementById(
+        "askButton"
+    ).textContent =
+        "⏹ Stop Listening";
+
+
+    document.getElementById(
+        "askButton"
+    ).classList.add(
+        "listening"
+    );
+
+
+    document.getElementById(
+        "listeningOverlay"
+    ).classList.add(
+        "active"
+    );
+
+
+    addLog(
+        "🎤 Vaishu listening mode started."
+    );
+
+
+    recognition =
+        new SpeechRecognition();
+
+
+    recognition.lang =
+        "en-US";
+
+
+    /*
+     * Keep listening.
+     */
+
+    recognition.continuous =
+        true;
+
+
+    recognition.interimResults =
+        true;
+
+
+    recognition.maxAlternatives =
+        1;
+
+
+    recognition.onstart =
+        function() {
+
+            setStatus(
+                "🎤 Vaishu is listening...",
+                "listening"
+            );
+
+        };
+
+
+    recognition.onresult =
+        function(event) {
+
+            let finalText = "";
+
+            let interimText = "";
+
+
+            for (
+                let i =
+                    event.resultIndex;
+
+                i <
+                event.results.length;
+
+                i++
+            ) {
+
+                const transcript =
+                    event.results[i][0]
+                        .transcript;
+
+                if (
+                    event.results[i].isFinal
+                ) {
+
+                    finalText +=
+                        transcript;
+
+                } else {
+
+                    interimText +=
+                        transcript;
+
+                }
+
+            }
+
+
+            const display =
+                finalText ||
+                interimText;
+
+
+            document.getElementById(
+                "listeningText"
+            ).textContent =
+                display ||
+                "I'm listening...";
+
+
+            if (finalText.trim()) {
+
+                addLog(
+                    `🎤 You: ${finalText}`
+                );
+
+
+                answerQuestion(
+                    finalText
+                );
+
+            }
+
+        };
+
+
+    recognition.onerror =
+        function(event) {
+
+            /*
+             * Ignore normal browser
+             * recognition interruptions.
+             */
+
+            if (
+                event.error !==
+                "no-speech" &&
+                event.error !==
+                "aborted"
+            ) {
+
+                addLog(
+                    "Voice input: " +
+                    event.error
+                );
+
+            }
+
+        };
+
+
+    recognition.onend =
+        function() {
+
+            /*
+             * Chrome sometimes ends recognition
+             * even when continuous=true.
+             *
+             * Restart it automatically while
+             * listening mode remains active.
+             */
+
+            if (
+                listening &&
+                recognition
+            ) {
+
+                try {
+
+                    recognition.start();
+
+                } catch (e) {}
+
+            }
+
+        };
+
+
+    try {
+
+        recognition.start();
+
+    } catch (error) {
+
+        addLog(
+            "Could not start microphone: " +
+            error.message
+        );
+
+    }
+
+}
+
+
+// ============================================================
+// STOP LISTENING
+// ============================================================
+
+function stopListening() {
+
+    listening = false;
+
+
+    if (recognition) {
+
+        try {
+
+            recognition.onend =
+                null;
+
+            recognition.stop();
+
+        } catch (error) {}
+
+        recognition = null;
+
+    }
+
+
+    document.getElementById(
+        "listeningOverlay"
+    ).classList.remove(
+        "active"
+    );
+
+
+    document.getElementById(
+        "askButton"
+    ).textContent =
+        "🎤 Ask Vaishu";
+
+
+    document.getElementById(
+        "askButton"
+    ).classList.remove(
+        "listening"
+    );
+
+
+    setStatus(
+        "🟢 Vaishu is watching.",
+        "new"
+    );
+
+
+    addLog(
+        "🎤 Listening mode stopped."
+    );
+
+
+    /*
+     * Resume detection.
+     */
+
+    if (cameraStream) {
+
+        detecting = true;
+
+        detectionLoop();
+
+    }
+
 }
 
 
@@ -1145,7 +2602,6 @@ function askVaishu() {
             "question"
         );
 
-
     const question =
         input.value.trim();
 
@@ -1155,13 +2611,25 @@ function askVaishu() {
     }
 
 
-    answerQuestion(question);
+    stopVoiceImmediately();
+
+    answerQuestion(
+        question
+    );
+
 
     input.value = "";
+
 }
 
 
-function answerQuestion(question) {
+// ============================================================
+// ANSWER QUESTIONS
+// ============================================================
+
+function answerQuestion(
+    question
+) {
 
     const q =
         question.toLowerCase();
@@ -1170,17 +2638,17 @@ function answerQuestion(question) {
     if (!latestDetections.length) {
 
         speak(
-            `I don't currently see any objects, ` +
-            `${userName || ""}.`
+            `I don't currently see any objects, ${
+                userName || ""
+            }.`
         );
 
         addLog(
-            "Question: " +
-            question +
-            " | Answer: No objects detected."
+            "Answer: no objects."
         );
 
         return;
+
     }
 
 
@@ -1189,45 +2657,68 @@ function answerQuestion(question) {
     // --------------------------------------------------------
 
     if (
-        q.includes("what")
-        ||
-        q.includes("see")
-        ||
-        q.includes("around")
+        q.includes("what") ||
+        q.includes("see") ||
+        q.includes("around") ||
+        q.includes("describe")
     ) {
 
         const counts = {};
 
 
-        latestDetections.forEach(det => {
+        latestDetections.forEach(
+            det => {
 
-            counts[det.class] =
-                (counts[det.class] || 0) + 1;
+                counts[det.class] =
+                    (
+                        counts[det.class] ||
+                        0
+                    ) + 1;
 
-        });
+            }
+        );
 
 
         const description =
-            Object.entries(counts)
+            Object.entries(
+                counts
+            )
+            .map(
+                ([name, count]) =>
+                    `${count} ${name}`
+            )
+            .join(", ");
+
+
+        /*
+         * Describe ALL current detections.
+         */
+
+        const detailed =
+            latestDetections
                 .map(
-                    ([name, count]) =>
-                        `${count} ${name}`
+                    det =>
+                        `${det.class} is ` +
+                        `${det.position}, ` +
+                        `${det.distance}`
                 )
-                .join(", ");
+                .join(". ");
 
 
         speak(
-            `I currently see ${description}.`
+            `I currently see ${description}. ` +
+            detailed
         );
 
 
         addLog(
             `Question: ${question} | ` +
-            `Answer: ${description}`
+            `All detections: ${description}`
         );
 
 
         return;
+
     }
 
 
@@ -1236,29 +2727,35 @@ function answerQuestion(question) {
     // --------------------------------------------------------
 
     if (
-        q.includes("how many")
-        ||
+        q.includes("how many") ||
         q.includes("number")
     ) {
 
         const counts = {};
 
 
-        latestDetections.forEach(det => {
+        latestDetections.forEach(
+            det => {
 
-            counts[det.class] =
-                (counts[det.class] || 0) + 1;
+                counts[det.class] =
+                    (
+                        counts[det.class] ||
+                        0
+                    ) + 1;
 
-        });
+            }
+        );
 
 
         const answer =
-            Object.entries(counts)
-                .map(
-                    ([name, count]) =>
-                        `${count} ${name}`
-                )
-                .join(", ");
+            Object.entries(
+                counts
+            )
+            .map(
+                ([name, count]) =>
+                    `${count} ${name}`
+            )
+            .join(", ");
 
 
         speak(
@@ -1267,12 +2764,12 @@ function answerQuestion(question) {
 
 
         addLog(
-            `Question: ${question} | ` +
-            `Answer: ${answer}`
+            `Question: ${question} | ${answer}`
         );
 
 
         return;
+
     }
 
 
@@ -1281,7 +2778,8 @@ function answerQuestion(question) {
     // --------------------------------------------------------
 
     for (
-        const det of latestDetections
+        const det
+        of latestDetections
     ) {
 
         if (
@@ -1292,137 +2790,33 @@ function answerQuestion(question) {
 
             speak(
                 `The ${det.class} is ` +
-                `${det.position} of you, ` +
+                `${det.position}, ` +
                 `${det.distance}. ` +
-                `My confidence is ` +
-                `${det.confidence_percent} percent.`
+                `Confidence ${det.confidence_percent} percent.`
             );
 
 
             addLog(
                 `Question: ${question} | ` +
                 `${det.class}: ` +
-                `${det.position}, ` +
-                `${det.distance}, ` +
-                `${det.confidence_percent}%`
+                `${det.position}`
             );
 
 
             return;
+
         }
+
     }
 
 
     speak(
-        `I can see ` +
-        `${latestDetections.length} ` +
-        `detected objects, but I'm not sure ` +
-        `which object you are asking about.`
+        `I can see ${
+            latestDetections.length
+        } objects. ` +
+        `You can ask me about a specific object.`
     );
 
-
-    addLog(
-        `Question: ${question} | ` +
-        `Vaishu could not identify the requested object.`
-    );
-}
-
-
-// ============================================================
-// SPEECH INPUT
-// ============================================================
-
-function startListening() {
-
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-
-    if (!SpeechRecognition) {
-
-        speak(
-            "Voice input is not supported by this browser."
-        );
-
-        return;
-    }
-
-
-    const recognition =
-        new SpeechRecognition();
-
-
-    recognition.lang =
-        "en-US";
-
-
-    recognition.interimResults =
-        false;
-
-
-    recognition.maxAlternatives =
-        1;
-
-
-    recognition.onstart =
-        function() {
-
-            document.getElementById(
-                "assistantStatus"
-            ).textContent =
-                "Vaishu is listening...";
-
-        };
-
-
-    recognition.onresult =
-        function(event) {
-
-            const text =
-                event.results[0][0].transcript;
-
-
-            document.getElementById(
-                "question"
-            ).value =
-                text;
-
-
-            document.getElementById(
-                "assistantStatus"
-            ).textContent =
-                "Vaishu is thinking...";
-
-
-            answerQuestion(text);
-
-        };
-
-
-    recognition.onerror =
-        function(event) {
-
-            addLog(
-                "Voice input error: " +
-                event.error
-            );
-
-        };
-
-
-    recognition.onend =
-        function() {
-
-            document.getElementById(
-                "assistantStatus"
-            ).textContent =
-                "Vaishu is watching.";
-
-        };
-
-
-    recognition.start();
 }
 
 
@@ -1436,9 +2830,18 @@ function toggleVoice() {
         !voiceEnabled;
 
 
+    const button =
+        document.getElementById(
+            "voiceButton"
+        );
+
+
     if (!voiceEnabled) {
 
-        window.speechSynthesis.cancel();
+        stopVoiceImmediately();
+
+        button.textContent =
+            "🔇 Voice OFF";
 
         addLog(
             "Voice announcements disabled."
@@ -1446,15 +2849,128 @@ function toggleVoice() {
 
     } else {
 
-        speak(
-            `Voice announcements enabled, ` +
-            `${userName || "there"}.`
-        );
+        button.textContent =
+            "🔊 Voice ON";
 
         addLog(
             "Voice announcements enabled."
         );
+
+        if (!listening) {
+
+            speak(
+                `Voice announcements enabled.`
+            );
+
+        }
+
     }
+
+}
+
+
+// ============================================================
+// USER
+// ============================================================
+
+function welcomeUser() {
+
+    let storedName =
+        localStorage.getItem(
+            "vaishu_user_name"
+        );
+
+
+    if (storedName) {
+
+        userName =
+            storedName;
+
+        loadEnvironment();
+
+        return;
+
+    }
+
+
+    setTimeout(
+        () => {
+
+            const name =
+                prompt(
+                    "Hello, I'm Vaishu. May I know your name?"
+                );
+
+
+            if (
+                name &&
+                name.trim()
+            ) {
+
+                userName =
+                    name.trim();
+
+                localStorage.setItem(
+                    "vaishu_user_name",
+                    userName
+                );
+
+                loadEnvironment();
+
+            }
+
+        },
+        700
+    );
+
+}
+
+
+// ============================================================
+// LOAD MEMORY
+// ============================================================
+
+async function loadEnvironment() {
+
+    try {
+
+        const response =
+            await fetch(
+                `/environment?user=${
+                    encodeURIComponent(
+                        userName || "Guest"
+                    )
+                }`
+            );
+
+        const data =
+            await response.json();
+
+
+        if (data.success) {
+
+            document.getElementById(
+                "totalLearned"
+            ).textContent =
+                data.learned_count || 0;
+
+
+            addLog(
+                `🧠 Loaded ${
+                    data.learned_count || 0
+                } learned memories.`
+            );
+
+        }
+
+    } catch (error) {
+
+        addLog(
+            "Could not load memory."
+        );
+
+    }
+
 }
 
 
@@ -1465,12 +2981,15 @@ function toggleVoice() {
 function escapeHtml(text) {
 
     const div =
-        document.createElement("div");
+        document.createElement(
+            "div"
+        );
 
     div.textContent =
         text;
 
     return div.innerHTML;
+
 }
 
 
@@ -1494,12 +3013,17 @@ window.addEventListener(
 );
 
 
-navigator.mediaDevices
-    .addEventListener(
-        "devicechange",
-        loadCameras
-    );
+if (
+    navigator.mediaDevices
+) {
 
+    navigator.mediaDevices
+        .addEventListener(
+            "devicechange",
+            loadCameras
+        );
+
+}
 
 </script>
 
