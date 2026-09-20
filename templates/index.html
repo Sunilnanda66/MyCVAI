@@ -1,74 +1,1508 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Room Vision Console</title>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Vaishu AI Vision Assistant</title>
+
 <style>
-:root{--bg:#12161b;--panel:#191f26;--raised:#1f2730;--line:#2a333d;--text:#e7ecef;--dim:#8b96a3;--accent:#52d5c7;--red:#e8697a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Arial,sans-serif;height:100vh;overflow:hidden}
-header{height:58px;background:var(--panel);display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--line)}
-.title{font-weight:700;font-size:16px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--dim);margin-right:9px}.status{font:12px Consolas,monospace;color:var(--dim);margin-left:14px}
-.controls{margin-left:auto;display:flex;gap:7px}.btn{border:0;border-radius:5px;background:var(--raised);color:var(--text);padding:9px 13px;cursor:pointer;font-weight:600}.btn.primary{background:var(--accent);color:#0b1512}.btn:disabled{opacity:.45;cursor:not-allowed}
-main{height:calc(100vh - 58px);display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:1px;background:var(--line)}
-.stage{background:var(--bg);padding:16px;display:flex;flex-direction:column;min-width:0}.video-wrap{position:relative;flex:1;background:#05070a;border-radius:4px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-video{width:100%;height:100%;object-fit:contain;transform:scaleX(-1);display:none}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)}
-.placeholder{color:var(--dim);text-align:center;line-height:1.6}.narration{background:var(--panel);margin-top:16px;padding:12px;border-radius:4px;min-height:44px;font-size:14px}
-.log{background:var(--panel);padding:14px 8px 8px;overflow:hidden;display:flex;flex-direction:column}.log-head{padding:0 8px 9px;color:var(--dim);font:700 12px Consolas,monospace;display:flex;justify-content:space-between}.table-wrap{overflow:auto;flex:1}
-.event{display:grid;grid-template-columns:64px 1fr 45px;gap:5px;padding:7px 8px;border-top:1px solid #222a32;font:12px Consolas,monospace}.enter{color:var(--accent)}.exit{color:var(--dim)}.info{color:#9b8cf2}.err{color:var(--red)}
-@media(max-width:850px){main{grid-template-columns:1fr}.log{display:none}.controls .extra{display:none}}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101318;
+    color: white;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+header {
+    padding: 18px 25px;
+    background: #171b22;
+    border-bottom: 1px solid #303641;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 28px;
+}
+
+header p {
+    margin: 6px 0 0;
+    color: #b9c0ca;
+}
+
+.container {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    gap: 20px;
+    padding: 20px;
+}
+
+.camera-section {
+    background: #171b22;
+    padding: 15px;
+    border-radius: 15px;
+}
+
+.camera-wrapper {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    background: black;
+}
+
+#video {
+    width: 100%;
+    display: block;
+}
+
+#overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+button,
+select {
+
+    border: none;
+
+    border-radius: 10px;
+
+    padding: 13px 18px;
+
+    font-size: 16px;
+
+    cursor: pointer;
+}
+
+button {
+    background: #2b78ff;
+    color: white;
+}
+
+button:hover {
+    opacity: 0.85;
+}
+
+button.danger {
+    background: #c0392b;
+}
+
+button.success {
+    background: #198754;
+}
+
+select {
+    background: #252b34;
+    color: white;
+}
+
+.panel {
+    background: #171b22;
+    border-radius: 15px;
+    padding: 18px;
+}
+
+.panel h2 {
+    margin-top: 0;
+}
+
+.status {
+    padding: 12px;
+    background: #202630;
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.status strong {
+    color: #5ca8ff;
+}
+
+.detection-list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+.detection-item {
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #222831;
+    border-radius: 10px;
+    border-left: 4px solid #3d8bfd;
+}
+
+.detection-name {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.confidence {
+    font-size: 14px;
+    color: #aeb6c1;
+}
+
+.position {
+    margin-top: 5px;
+    font-size: 14px;
+}
+
+.log {
+    height: 220px;
+    overflow-y: auto;
+    background: #080a0d;
+    padding: 12px;
+    border-radius: 10px;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+}
+
+.log-entry {
+    padding: 7px 0;
+    border-bottom: 1px solid #222;
+}
+
+.voice-box {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#question {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #3b4350;
+    background: #202630;
+    color: white;
+}
+
+.big-status {
+    font-size: 20px;
+    font-weight: bold;
+    padding: 15px;
+    border-radius: 12px;
+    background: #202630;
+    margin-bottom: 15px;
+}
+
+.help {
+    color: #aeb6c1;
+    line-height: 1.5;
+}
+
+@media(max-width: 900px) {
+
+    .container {
+        grid-template-columns: 1fr;
+    }
+
+}
+
 </style>
+
 </head>
+
 <body>
+
 <header>
-<div class="title"><span id="dot" class="dot"></span>Room Vision Console</div>
-<div id="status" class="status">idle — press start</div>
-<div class="controls">
-<button id="start" class="btn primary">Start camera</button>
-<button id="stop" class="btn" disabled>Stop</button>
-<button id="voice" class="btn">🔊 Voice on</button>
-<button id="describe" class="btn extra" disabled>Describe room now</button>
-<button id="clear" class="btn extra">Clear log</button>
-</div>
+
+<h1>🧠 Vaishu AI Vision Assistant</h1>
+
+<p>
+Your visual assistant for object detection, awareness,
+voice assistance and accessibility.
+</p>
+
 </header>
-<main>
-<section class="stage">
-<div class="video-wrap">
-<video id="video" autoplay playsinline muted></video><canvas id="canvas"></canvas>
-<div id="placeholder" class="placeholder">Camera is off<br><br>Press "Start camera" to begin</div>
+
+
+<div class="container">
+
+
+<!-- ========================================================= -->
+<!-- CAMERA -->
+<!-- ========================================================= -->
+
+<section class="camera-section">
+
+<div class="big-status" id="assistantStatus">
+Vaishu is waiting to start.
 </div>
-<div id="narration" class="narration">Narration will appear here once the room is scanned.</div>
+
+<div class="camera-wrapper">
+
+<video id="video"
+       autoplay
+       playsinline>
+</video>
+
+<canvas id="overlay"></canvas>
+
+</div>
+
+
+<div class="controls">
+
+<select id="cameraSelect">
+<option value="">
+Select camera
+</option>
+</select>
+
+<button onclick="startCamera()"
+        class="success">
+Start Camera
+</button>
+
+<button onclick="stopCamera()"
+        class="danger">
+Stop Camera
+</button>
+
+<button onclick="toggleVoice()">
+🔊 Voice
+</button>
+
+<button onclick="startListening()">
+🎤 Ask Vaishu
+</button>
+
+</div>
+
+
+<div class="voice-box">
+
+<input id="question"
+       placeholder="Ask Vaishu about what the camera sees...">
+
+<button onclick="askVaishu()">
+Ask
+</button>
+
+</div>
+
 </section>
-<aside class="log">
-<div class="log-head"><span>EVENT LOG</span><span id="count">0 events</span></div>
-<div id="events" class="table-wrap"></div>
-</aside>
-</main>
+
+
+<!-- ========================================================= -->
+<!-- RIGHT PANEL -->
+<!-- ========================================================= -->
+
+<section class="panel">
+
+<h2>👁 Current Detections</h2>
+
+<div id="detections"
+     class="detection-list">
+
+No detections yet.
+
+</div>
+
+
+<h2>🔊 Accessibility Log</h2>
+
+<div id="log"
+     class="log">
+
+</div>
+
+
+<h2>ℹ️ Vaishu</h2>
+
+<div class="help">
+
+<p>
+Vaishu identifies objects and reports their approximate
+position and confidence.
+</p>
+
+<p>
+For blind users, voice announcements can describe
+detected objects.
+</p>
+
+<p>
+For deaf users, the detection log provides a clear
+visual record of detections and confidence levels.
+</p>
+
+</div>
+
+</section>
+
+</div>
+
+
 <script>
-const video=document.getElementById('video'),canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
-const startBtn=document.getElementById('start'),stopBtn=document.getElementById('stop'),voiceBtn=document.getElementById('voice'),describeBtn=document.getElementById('describe'),clearBtn=document.getElementById('clear');
-const statusEl=document.getElementById('status'),dot=document.getElementById('dot'),narration=document.getElementById('narration'),events=document.getElementById('events'),count=document.getElementById('count'),placeholder=document.getElementById('placeholder');
-let stream=null,running=false,voiceOn=true,frameNo=0,present=new Map(),logCount=0,lastSpoken=0,pendingEnter=new Map(),pendingExit=new Map(),lastDetections=[];
-const palette=['#52d5c7','#57a8f0','#f28c9b','#7a69e8','#e8b27f','#6bddd6'],classColors=new Map();
-function colorFor(c){if(!classColors.has(c))classColors.set(c,palette[classColors.size%palette.length]);return classColors.get(c)}
-function plural(n,w){return n+' '+w+(n===1?'':'s')}
-function now(){return new Date().toLocaleTimeString([],{hour12:false})}
-function setStatus(t,live=false,error=false){statusEl.textContent=t;statusEl.style.color=error?'var(--red)':live?'var(--accent)':'var(--dim)';dot.style.background=error?'var(--red)':live?'var(--accent)':'var(--dim)'}
-function log(kind,msg,conf=null){const row=document.createElement('div');row.className='event '+kind;row.innerHTML='<span>'+now()+'</span><span>'+msg+'</span><span>'+(conf==null?'':conf+'%')+'</span>';events.appendChild(row);events.scrollTop=events.scrollHeight;logCount++;while(events.children.length>300)events.removeChild(events.firstChild);count.textContent=logCount+' event'+(logCount===1?'':'s');narration.textContent=msg}
-function speak(t){narration.textContent=t;if(voiceOn&&'speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.rate=1;speechSynthesis.speak(u)}}
-function flushSpeech(){if(!pendingEnter.size&&!pendingExit.size)return;let p=[];if(pendingEnter.size)p.push('I can now see '+[...pendingEnter].map(([c,n])=>plural(n,c)).join(', ')+'.');if(pendingExit.size){let items=[...pendingExit].map(([c,n])=>plural(n,c)).join(', ');p.push(items+' '+(pendingExit.size===1&&[...pendingExit.values()][0]===1?'has':'have')+' left the frame.')}speak(p.join(' '));pendingEnter.clear();pendingExit.clear();lastSpoken=Date.now()}
-function updateTracker(dets){let next=new Map(),best=new Map();for(const d of dets){next.set(d.class,(next.get(d.class)||0)+1);best.set(d.class,Math.max(best.get(d.class)||0,d.confidence))}let classes=new Set([...present.keys(),...next.keys()]),changed=false;for(const c of classes){let before=present.get(c)||0,after=next.get(c)||0;if(after>before){let diff=after-before;changed=true;log('enter',plural(diff,c)+' entered the frame',Math.round((best.get(c)||0)*100));pendingEnter.set(c,(pendingEnter.get(c)||0)+diff)}else if(after<before){let diff=before-after;changed=true;log('exit',plural(diff,c)+' left the frame');pendingExit.set(c,(pendingExit.get(c)||0)+diff)}}present=next;if(changed&&Date.now()-lastSpoken>=4500)flushSpeech()}
-function draw(dets){let w=canvas.width=video.videoWidth||960,h=canvas.height=video.videoHeight||540;ctx.clearRect(0,0,w,h);for(const d of dets){let b=d.box,x1=b[0]*w,y1=b[1]*h,x2=b[2]*w,y2=b[3]*h,col=colorFor(d.class);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.strokeRect(x1,y1,x2-x1,y2-y1);let label=d.class+' '+Math.round(d.confidence*100)+'%';ctx.font='16px Arial';let tw=ctx.measureText(label).width;ctx.fillStyle=col;ctx.fillRect(x1,y1-25,tw+12,25);ctx.fillStyle='#0a0f0c';ctx.fillText(label,x1+6,y1-7)}}
-async function detect(){if(!running||!video.videoWidth)return;let off=document.createElement('canvas');off.width=960;off.height=540;off.getContext('2d').drawImage(video,0,0,960,540);let blob=await new Promise(r=>off.toBlob(r,'image/jpeg',.75));let fd=new FormData();fd.append('frame',blob,'frame.jpg');try{let res=await fetch('/detect',{method:'POST',body:fd}),data=await res.json();if(!res.ok)throw Error(data.error||'Detection failed');lastDetections=data.detections||[];draw(lastDetections);updateTracker(lastDetections)}catch(e){setStatus('detection error — '+e.message,false,true)}}
-async function loop(){if(!running)return;frameNo++;if(frameNo%5===0)await detect();setTimeout(loop,40)}
-startBtn.onclick=async()=>{try{setStatus('requesting camera…');stream=await navigator.mediaDevices.getUserMedia({video:{width:960,height:540},audio:false});video.srcObject=stream;video.style.display='block';placeholder.style.display='none';running=true;frameNo=0;present.clear();pendingEnter.clear();pendingExit.clear();startBtn.disabled=true;stopBtn.disabled=false;describeBtn.disabled=false;setStatus('live — scanning room',true);log('info','Session started. Watching for objects in frame.');loop()}catch(e){setStatus('could not open camera — '+e.message,false,true)}};
-stopBtn.onclick=stop;
-function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.style.display='none';placeholder.style.display='block';ctx.clearRect(0,0,canvas.width,canvas.height);startBtn.disabled=false;stopBtn.disabled=true;describeBtn.disabled=true;present.clear();setStatus('stopped — press start')}
-voiceBtn.onclick=()=>{voiceOn=!voiceOn;if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();voiceBtn.textContent=voiceOn?'🔊 Voice on':'🔇 Voice off'};
-describeBtn.onclick=()=>{let items=[...present].filter(([,n])=>n>0).map(([c,n])=>plural(n,c));speak(items.length?'Right now I can see '+items.join(', ')+'.':'The room appears empty of anything I can recognize right now.')};
-clearBtn.onclick=()=>{events.innerHTML='';logCount=0;count.textContent='0 events'};
-setInterval(()=>{if(running&&(pendingEnter.size||pendingExit.size)&&Date.now()-lastSpoken>=4500)flushSpeech()},500);
-window.addEventListener('beforeunload',stop);
+
+let video = document.getElementById("video");
+let overlay = document.getElementById("overlay");
+
+let ctx = overlay.getContext("2d");
+
+let cameraStream = null;
+
+let detecting = false;
+
+let voiceEnabled = true;
+
+let userName = "";
+
+let latestDetections = [];
+
+let lastAnnouncements = {};
+
+let lastDetectionSignature = "";
+
+
+// ============================================================
+// VAISHU VOICE
+// ============================================================
+
+function speak(text) {
+
+    if (!voiceEnabled) {
+        return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+        return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    let speech =
+        new SpeechSynthesisUtterance(text);
+
+    speech.rate = 0.92;
+    speech.pitch = 1.05;
+    speech.volume = 1.0;
+
+    /*
+     * Prefer a female English voice when the
+     * browser exposes one.
+     */
+
+    let voices =
+        window.speechSynthesis.getVoices();
+
+    let preferred =
+        voices.find(v =>
+            /female|samantha|zira|google us english/i
+            .test(v.name)
+        );
+
+    if (!preferred) {
+
+        preferred =
+            voices.find(v =>
+                v.lang &&
+                v.lang.toLowerCase().startsWith("en")
+            );
+    }
+
+    if (preferred) {
+        speech.voice = preferred;
+    }
+
+    window.speechSynthesis.speak(speech);
+}
+
+
+// ============================================================
+// LOG
+// ============================================================
+
+function addLog(message) {
+
+    const log =
+        document.getElementById("log");
+
+    const now =
+        new Date().toLocaleTimeString();
+
+    const entry =
+        document.createElement("div");
+
+    entry.className =
+        "log-entry";
+
+    entry.innerHTML =
+        `<strong>[${now}]</strong> ${message}`;
+
+    log.prepend(entry);
+}
+
+
+// ============================================================
+// USER NAME
+// ============================================================
+
+function welcomeUser() {
+
+    let storedName =
+        localStorage.getItem("vaishu_user_name");
+
+    if (storedName) {
+
+        userName = storedName;
+
+        speak(
+            `Hello ${userName}. ` +
+            `I'm Vaishu. ` +
+            `I'm ready to help you.`
+        );
+
+        addLog(
+            `Vaishu welcomed ${userName}.`
+        );
+
+        return;
+    }
+
+    setTimeout(() => {
+
+        let name =
+            prompt(
+                "Hello, I'm Vaishu. May I know your name?"
+            );
+
+        if (name && name.trim()) {
+
+            userName =
+                name.trim();
+
+            localStorage.setItem(
+                "vaishu_user_name",
+                userName
+            );
+
+            speak(
+                `Nice to meet you ${userName}. ` +
+                `I'm Vaishu. I'm ready to help you.`
+            );
+
+            addLog(
+                `User identified as ${userName}.`
+            );
+        }
+
+    }, 700);
+}
+
+
+// ============================================================
+// CAMERA ENUMERATION
+// ============================================================
+
+async function loadCameras() {
+
+    const select =
+        document.getElementById("cameraSelect");
+
+    try {
+
+        const devices =
+            await navigator.mediaDevices.enumerateDevices();
+
+        select.innerHTML = "";
+
+        const cameras =
+            devices.filter(
+                d => d.kind === "videoinput"
+            );
+
+        cameras.forEach((camera, index) => {
+
+            const option =
+                document.createElement("option");
+
+            option.value =
+                camera.deviceId;
+
+            option.textContent =
+                camera.label ||
+                `Camera ${index + 1}`;
+
+            select.appendChild(option);
+
+        });
+
+        if (cameras.length === 0) {
+
+            select.innerHTML =
+                "<option>No cameras found</option>";
+        }
+
+    } catch (error) {
+
+        addLog(
+            "Could not enumerate cameras: " +
+            error.message
+        );
+    }
+}
+
+
+// ============================================================
+// START CAMERA
+// ============================================================
+
+async function startCamera() {
+
+    try {
+
+        stopCamera();
+
+        const select =
+            document.getElementById("cameraSelect");
+
+        const deviceId =
+            select.value;
+
+        let constraints = {
+
+            video: {
+
+                width: {
+                    ideal: 1280
+                },
+
+                height: {
+                    ideal: 720
+                },
+
+                facingMode: "user"
+
+            },
+
+            audio: false
+
+        };
+
+
+        if (deviceId) {
+
+            constraints.video.deviceId = {
+                exact: deviceId
+            };
+        }
+
+
+        cameraStream =
+            await navigator.mediaDevices
+                .getUserMedia(constraints);
+
+        video.srcObject =
+            cameraStream;
+
+        detecting = true;
+
+        document.getElementById(
+            "assistantStatus"
+        ).textContent =
+            "Vaishu is watching.";
+
+        addLog(
+            "Camera started successfully."
+        );
+
+        speak(
+            `Camera started. ` +
+            `I'm ready, ${userName || "there"}.`
+        );
+
+        await loadCameras();
+
+        detectionLoop();
+
+    } catch (error) {
+
+        detecting = false;
+
+        document.getElementById(
+            "assistantStatus"
+        ).textContent =
+            "Camera could not be opened.";
+
+        addLog(
+            "Camera error: " +
+            error.message
+        );
+
+        speak(
+            "I'm sorry. I could not open the camera."
+        );
+    }
+}
+
+
+// ============================================================
+// STOP CAMERA
+// ============================================================
+
+function stopCamera() {
+
+    detecting = false;
+
+    if (cameraStream) {
+
+        cameraStream
+            .getTracks()
+            .forEach(track =>
+                track.stop()
+            );
+
+        cameraStream = null;
+    }
+
+    video.srcObject = null;
+
+    document.getElementById(
+        "assistantStatus"
+    ).textContent =
+        "Vaishu is waiting to start.";
+}
+
+
+// ============================================================
+// DETECTION LOOP
+// ============================================================
+
+let lastDetectionTime = 0;
+
+async function detectionLoop() {
+
+    if (!detecting) {
+        return;
+    }
+
+    /*
+     * Do not send every browser frame.
+     * Around 3-5 requests per second is
+     * much easier on the computer.
+     */
+
+    const now = Date.now();
+
+    if (now - lastDetectionTime < 250) {
+
+        requestAnimationFrame(
+            detectionLoop
+        );
+
+        return;
+    }
+
+    lastDetectionTime = now;
+
+
+    if (video.readyState >= 2) {
+
+        try {
+
+            const canvas =
+                document.createElement("canvas");
+
+            canvas.width =
+                video.videoWidth;
+
+            canvas.height =
+                video.videoHeight;
+
+            const temp =
+                canvas.getContext("2d");
+
+            temp.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+
+            const blob =
+                await new Promise(resolve =>
+                    canvas.toBlob(
+                        resolve,
+                        "image/jpeg",
+                        0.82
+                    )
+                );
+
+
+            const formData =
+                new FormData();
+
+            formData.append(
+                "frame",
+                blob,
+                "frame.jpg"
+            );
+
+
+            const response =
+                await fetch(
+                    "/detect",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+
+            const data =
+                await response.json();
+
+
+            if (data.success) {
+
+                latestDetections =
+                    data.detections || [];
+
+                drawDetections(
+                    latestDetections
+                );
+
+                updateDetectionPanel(
+                    latestDetections
+                );
+
+                announceDetections(
+                    latestDetections
+                );
+
+            } else {
+
+                addLog(
+                    "Detection error: " +
+                    data.error
+                );
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+
+    requestAnimationFrame(
+        detectionLoop
+    );
+}
+
+
+// ============================================================
+// DRAW BOUNDING BOXES
+// ============================================================
+
+function drawDetections(detections) {
+
+    overlay.width =
+        video.videoWidth;
+
+    overlay.height =
+        video.videoHeight;
+
+    ctx.clearRect(
+        0,
+        0,
+        overlay.width,
+        overlay.height
+    );
+
+
+    detections.forEach(det => {
+
+        const box =
+            det.box;
+
+        const x =
+            box[0] * overlay.width;
+
+        const y =
+            box[1] * overlay.height;
+
+        const width =
+            (box[2] - box[0])
+            * overlay.width;
+
+        const height =
+            (box[3] - box[1])
+            * overlay.height;
+
+
+        ctx.lineWidth = 4;
+
+        ctx.strokeStyle =
+            "#00ff66";
+
+        ctx.strokeRect(
+            x,
+            y,
+            width,
+            height
+        );
+
+
+        const label =
+            `${det.class} ` +
+            `${det.confidence_percent}%`;
+
+
+        ctx.font =
+            "bold 18px Arial";
+
+
+        const textWidth =
+            ctx.measureText(label).width;
+
+
+        ctx.fillStyle =
+            "rgba(0,0,0,0.75)";
+
+
+        ctx.fillRect(
+            x,
+            Math.max(
+                0,
+                y - 28
+            ),
+            textWidth + 12,
+            28
+        );
+
+
+        ctx.fillStyle =
+            "#ffffff";
+
+
+        ctx.fillText(
+            label,
+            x + 6,
+            Math.max(
+                20,
+                y - 8
+            )
+        );
+
+    });
+}
+
+
+// ============================================================
+// DETECTION PANEL
+// ============================================================
+
+function updateDetectionPanel(
+    detections
+) {
+
+    const container =
+        document.getElementById(
+            "detections"
+        );
+
+
+    if (!detections.length) {
+
+        container.innerHTML =
+            "No objects detected.";
+
+        return;
+    }
+
+
+    container.innerHTML = "";
+
+
+    detections.forEach(det => {
+
+        const item =
+            document.createElement("div");
+
+        item.className =
+            "detection-item";
+
+
+        item.innerHTML = `
+
+            <div class="detection-name">
+                ${escapeHtml(det.class)}
+            </div>
+
+            <div class="confidence">
+                Confidence:
+                <strong>
+                    ${det.confidence_percent}%
+                </strong>
+            </div>
+
+            <div class="position">
+                Position:
+                <strong>
+                    ${det.position}
+                </strong>
+            </div>
+
+            <div class="position">
+                Approximate distance:
+                <strong>
+                    ${det.distance}
+                </strong>
+            </div>
+
+        `;
+
+
+        container.appendChild(item);
+
+    });
+}
+
+
+// ============================================================
+// VOICE ANNOUNCEMENT
+// ============================================================
+
+function announceDetections(
+    detections
+) {
+
+    if (!voiceEnabled) {
+        return;
+    }
+
+    if (!detections.length) {
+        return;
+    }
+
+
+    /*
+     * Only announce the same object again
+     * after a cooldown.
+     */
+
+    const now =
+        Date.now();
+
+
+    const announcements = [];
+
+
+    detections.forEach(det => {
+
+        const key =
+            `${det.class}-${det.position}`;
+
+
+        const previous =
+            lastAnnouncements[key] || 0;
+
+
+        /*
+         * 4 second cooldown.
+         */
+
+        if (
+            now - previous > 4000
+        ) {
+
+            lastAnnouncements[key] =
+                now;
+
+
+            const confidence =
+                Math.round(
+                    det.confidence * 100
+                );
+
+
+            let sentence =
+                `${det.class} ` +
+                `${det.position} of you, ` +
+                `${det.distance}, ` +
+                `confidence ${confidence} percent.`;
+
+
+            announcements.push(
+                sentence
+            );
+
+
+            addLog(
+                `DETECTION | ` +
+                `${det.class} | ` +
+                `${confidence}% | ` +
+                `${det.position} | ` +
+                `${det.distance}`
+            );
+
+        }
+
+    });
+
+
+    if (announcements.length) {
+
+        speak(
+            announcements.join(" ")
+        );
+    }
+
+
+    checkHazards(
+        detections
+    );
+}
+
+
+// ============================================================
+// HAZARDS
+// ============================================================
+
+function checkHazards(
+    detections
+) {
+
+    const hazardWords = [
+
+        "fire",
+        "flame",
+        "smoke",
+        "knife",
+        "scissors",
+        "gun",
+        "weapon"
+
+    ];
+
+
+    detections.forEach(det => {
+
+        const name =
+            det.class.toLowerCase();
+
+
+        if (
+            hazardWords.includes(name)
+        ) {
+
+            const message =
+                `Warning ${userName || ""}. ` +
+                `${det.class} detected ` +
+                `${det.position} of you. ` +
+                `Confidence ` +
+                `${det.confidence_percent} percent.`;
+
+
+            addLog(
+                "⚠️ HAZARD: " +
+                message
+            );
+
+
+            speak(message);
+        }
+
+    });
+}
+
+
+// ============================================================
+// QUESTIONS
+// ============================================================
+
+function askVaishu() {
+
+    const input =
+        document.getElementById(
+            "question"
+        );
+
+
+    const question =
+        input.value.trim();
+
+
+    if (!question) {
+        return;
+    }
+
+
+    answerQuestion(question);
+
+    input.value = "";
+}
+
+
+function answerQuestion(question) {
+
+    const q =
+        question.toLowerCase();
+
+
+    if (!latestDetections.length) {
+
+        speak(
+            `I don't currently see any objects, ` +
+            `${userName || ""}.`
+        );
+
+        addLog(
+            "Question: " +
+            question +
+            " | Answer: No objects detected."
+        );
+
+        return;
+    }
+
+
+    // --------------------------------------------------------
+    // WHAT DO YOU SEE?
+    // --------------------------------------------------------
+
+    if (
+        q.includes("what")
+        ||
+        q.includes("see")
+        ||
+        q.includes("around")
+    ) {
+
+        const counts = {};
+
+
+        latestDetections.forEach(det => {
+
+            counts[det.class] =
+                (counts[det.class] || 0) + 1;
+
+        });
+
+
+        const description =
+            Object.entries(counts)
+                .map(
+                    ([name, count]) =>
+                        `${count} ${name}`
+                )
+                .join(", ");
+
+
+        speak(
+            `I currently see ${description}.`
+        );
+
+
+        addLog(
+            `Question: ${question} | ` +
+            `Answer: ${description}`
+        );
+
+
+        return;
+    }
+
+
+    // --------------------------------------------------------
+    // HOW MANY?
+    // --------------------------------------------------------
+
+    if (
+        q.includes("how many")
+        ||
+        q.includes("number")
+    ) {
+
+        const counts = {};
+
+
+        latestDetections.forEach(det => {
+
+            counts[det.class] =
+                (counts[det.class] || 0) + 1;
+
+        });
+
+
+        const answer =
+            Object.entries(counts)
+                .map(
+                    ([name, count]) =>
+                        `${count} ${name}`
+                )
+                .join(", ");
+
+
+        speak(
+            `I detect ${answer}.`
+        );
+
+
+        addLog(
+            `Question: ${question} | ` +
+            `Answer: ${answer}`
+        );
+
+
+        return;
+    }
+
+
+    // --------------------------------------------------------
+    // WHERE?
+    // --------------------------------------------------------
+
+    for (
+        const det of latestDetections
+    ) {
+
+        if (
+            q.includes(
+                det.class.toLowerCase()
+            )
+        ) {
+
+            speak(
+                `The ${det.class} is ` +
+                `${det.position} of you, ` +
+                `${det.distance}. ` +
+                `My confidence is ` +
+                `${det.confidence_percent} percent.`
+            );
+
+
+            addLog(
+                `Question: ${question} | ` +
+                `${det.class}: ` +
+                `${det.position}, ` +
+                `${det.distance}, ` +
+                `${det.confidence_percent}%`
+            );
+
+
+            return;
+        }
+    }
+
+
+    speak(
+        `I can see ` +
+        `${latestDetections.length} ` +
+        `detected objects, but I'm not sure ` +
+        `which object you are asking about.`
+    );
+
+
+    addLog(
+        `Question: ${question} | ` +
+        `Vaishu could not identify the requested object.`
+    );
+}
+
+
+// ============================================================
+// SPEECH INPUT
+// ============================================================
+
+function startListening() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+
+    if (!SpeechRecognition) {
+
+        speak(
+            "Voice input is not supported by this browser."
+        );
+
+        return;
+    }
+
+
+    const recognition =
+        new SpeechRecognition();
+
+
+    recognition.lang =
+        "en-US";
+
+
+    recognition.interimResults =
+        false;
+
+
+    recognition.maxAlternatives =
+        1;
+
+
+    recognition.onstart =
+        function() {
+
+            document.getElementById(
+                "assistantStatus"
+            ).textContent =
+                "Vaishu is listening...";
+
+        };
+
+
+    recognition.onresult =
+        function(event) {
+
+            const text =
+                event.results[0][0].transcript;
+
+
+            document.getElementById(
+                "question"
+            ).value =
+                text;
+
+
+            document.getElementById(
+                "assistantStatus"
+            ).textContent =
+                "Vaishu is thinking...";
+
+
+            answerQuestion(text);
+
+        };
+
+
+    recognition.onerror =
+        function(event) {
+
+            addLog(
+                "Voice input error: " +
+                event.error
+            );
+
+        };
+
+
+    recognition.onend =
+        function() {
+
+            document.getElementById(
+                "assistantStatus"
+            ).textContent =
+                "Vaishu is watching.";
+
+        };
+
+
+    recognition.start();
+}
+
+
+// ============================================================
+// VOICE TOGGLE
+// ============================================================
+
+function toggleVoice() {
+
+    voiceEnabled =
+        !voiceEnabled;
+
+
+    if (!voiceEnabled) {
+
+        window.speechSynthesis.cancel();
+
+        addLog(
+            "Voice announcements disabled."
+        );
+
+    } else {
+
+        speak(
+            `Voice announcements enabled, ` +
+            `${userName || "there"}.`
+        );
+
+        addLog(
+            "Voice announcements enabled."
+        );
+    }
+}
+
+
+// ============================================================
+// HTML SAFETY
+// ============================================================
+
+function escapeHtml(text) {
+
+    const div =
+        document.createElement("div");
+
+    div.textContent =
+        text;
+
+    return div.innerHTML;
+}
+
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+
+window.addEventListener(
+    "load",
+    async function() {
+
+        await loadCameras();
+
+        welcomeUser();
+
+        addLog(
+            "Vaishu initialized."
+        );
+
+    }
+);
+
+
+navigator.mediaDevices
+    .addEventListener(
+        "devicechange",
+        loadCameras
+    );
+
+
 </script>
+
 </body>
+
 </html>
