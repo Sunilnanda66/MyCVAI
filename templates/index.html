@@ -1,3032 +1,567 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport"
-      content="width=device-width, initial-scale=1.0">
-
-<title>Vaishu AI Vision Assistant</title>
-
-<style>
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    background: #0b0f14;
-    color: white;
-    font-family: Arial, Helvetica, sans-serif;
-}
-
-header {
-    padding: 18px 25px;
-    background: #151a21;
-    border-bottom: 1px solid #303641;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 28px;
-}
-
-header p {
-    margin: 6px 0 0;
-    color: #aeb6c1;
-}
-
-.container {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(350px, 1fr);
-    gap: 18px;
-    padding: 18px;
-}
-
-.camera-section,
-.panel {
-    background: #151a21;
-    border-radius: 15px;
-    padding: 15px;
-}
-
-.camera-wrapper {
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    border-radius: 12px;
-    background: black;
-}
-
-#video {
-    width: 100%;
-    display: block;
-}
-
-#overlay {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-
-    /* IMPORTANT:
-       Bounding boxes must be clickable. */
-    pointer-events: auto;
-}
-
-.big-status {
-    font-size: 20px;
-    font-weight: bold;
-    padding: 15px;
-    border-radius: 12px;
-    background: #202630;
-    margin-bottom: 15px;
-    transition: 0.3s;
-}
-
-.big-status.listening {
-    background: #123d65;
-    border: 2px solid #2b9cff;
-    animation: listeningPulse 1.2s infinite;
-}
-
-.big-status.paused {
-    background: #4a3210;
-    border: 2px solid #ffb020;
-}
-
-.big-status.new {
-    background: #123d25;
-    border: 2px solid #25d366;
-}
-
-@keyframes listeningPulse {
-
-    0% {
-        box-shadow: 0 0 5px rgba(43,156,255,.4);
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vaishu AI Vision Assistant</title>
+  <style>
+    :root{
+      --bg:#07111f; --panel:#0d1a2b; --panel2:#101f33; --line:#20334b;
+      --text:#e8f0fb; --muted:#91a4bd; --accent:#55d6be; --accent2:#63a4ff;
+      --danger:#ff6b7a; --warn:#ffc857; --shadow:0 20px 60px rgba(0,0,0,.32);
     }
-
-    50% {
-        box-shadow: 0 0 30px rgba(43,156,255,.9);
-    }
-
-    100% {
-        box-shadow: 0 0 5px rgba(43,156,255,.4);
-    }
-
-}
-
-.controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 15px;
-}
-
-button,
-select {
-
-    border: none;
-    border-radius: 10px;
-    padding: 13px 16px;
-    font-size: 15px;
-    cursor: pointer;
-
-}
-
-button {
-    background: #2b78ff;
-    color: white;
-}
-
-button:hover {
-    opacity: .85;
-}
-
-button.danger {
-    background: #c0392b;
-}
-
-button.success {
-    background: #198754;
-}
-
-button.listen {
-    background: #146c94;
-}
-
-button.listening {
-    background: #0d6efd;
-    animation: listeningButton 1s infinite;
-}
-
-@keyframes listeningButton {
-
-    50% {
-        transform: scale(1.04);
-        box-shadow: 0 0 20px rgba(13,110,253,.8);
-    }
-
-}
-
-select {
-    background: #252b34;
-    color: white;
-}
-
-.voice-box {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-#question {
-    flex: 1;
-    padding: 12px;
-    border-radius: 10px;
-    border: 1px solid #3b4350;
-    background: #202630;
-    color: white;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    margin-bottom: 18px;
-}
-
-.stat {
-    background: #202630;
-    border-radius: 10px;
-    padding: 12px;
-}
-
-.stat-number {
-    font-size: 26px;
-    font-weight: bold;
-    color: #5ca8ff;
-}
-
-.stat-label {
-    font-size: 12px;
-    color: #aeb6c1;
-    margin-top: 3px;
-}
-
-.section-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 18px;
-    margin-bottom: 8px;
-}
-
-.section-title h2 {
-    margin: 0;
-    font-size: 18px;
-}
-
-.badge {
-    background: #303844;
-    padding: 4px 9px;
-    border-radius: 20px;
-    font-size: 12px;
-}
-
-.detection-list {
-    max-height: 330px;
-    overflow-y: auto;
-}
-
-.detection-item {
-    padding: 12px;
-    margin-bottom: 8px;
-    background: #202630;
-    border-radius: 10px;
-    border-left: 4px solid #3d8bfd;
-    cursor: pointer;
-    transition: .2s;
-}
-
-.detection-item:hover {
-    background: #2a313d;
-    transform: translateX(2px);
-}
-
-.detection-item.new {
-    border-left-color: #20c997;
-}
-
-.detection-item.detected {
-    border-left-color: #ff3b30;
-}
-
-.detection-item.unknown {
-    border-left-color: #ffc107;
-}
-
-.detection-name {
-    font-size: 17px;
-    font-weight: bold;
-}
-
-.confidence {
-    font-size: 13px;
-    color: #aeb6c1;
-    margin-top: 4px;
-}
-
-.position {
-    font-size: 13px;
-    margin-top: 4px;
-}
-
-.state-text {
-    margin-top: 8px;
-    font-size: 12px;
-    font-weight: bold;
-}
-
-.new-text {
-    color: #20c997;
-}
-
-.detected-text {
-    color: #ff6258;
-}
-
-.unknown-text {
-    color: #ffc107;
-}
-
-.log {
-    height: 190px;
-    overflow-y: auto;
-    background: #080a0d;
-    padding: 12px;
-    border-radius: 10px;
-    font-family: Consolas, monospace;
-    font-size: 13px;
-}
-
-.log-entry {
-    padding: 7px 0;
-    border-bottom: 1px solid #222;
-}
-
-.help {
-    color: #aeb6c1;
-    line-height: 1.5;
-    font-size: 13px;
-}
-
-
-/* =========================================================
-   LISTENING OVERLAY
-   ========================================================= */
-
-#listeningOverlay {
-
-    display: none;
-
-    position: fixed;
-
-    inset: 0;
-
-    z-index: 1000;
-
-    background:
-        rgba(5, 12, 22, .94);
-
-    align-items: center;
-
-    justify-content: center;
-
-    text-align: center;
-
-}
-
-#listeningOverlay.active {
-    display: flex;
-}
-
-.listening-card {
-
-    width: min(600px, 90%);
-
-    background: #111923;
-
-    border: 2px solid #218cff;
-
-    border-radius: 25px;
-
-    padding: 45px 30px;
-
-    box-shadow:
-        0 0 60px rgba(33,140,255,.35);
-
-}
-
-.listen-animation {
-
-    width: 120px;
-    height: 120px;
-
-    margin: auto auto 25px;
-
-    border-radius: 50%;
-
-    border: 5px solid #218cff;
-
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    font-size: 45px;
-
-    animation:
-        listenPulse 1.2s infinite;
-
-}
-
-@keyframes listenPulse {
-
-    0% {
-        transform: scale(.9);
-        box-shadow:
-            0 0 10px rgba(33,140,255,.5);
-    }
-
-    50% {
-        transform: scale(1.1);
-        box-shadow:
-            0 0 45px rgba(33,140,255,1);
-    }
-
-    100% {
-        transform: scale(.9);
-        box-shadow:
-            0 0 10px rgba(33,140,255,.5);
-    }
-
-}
-
-.listening-card h1 {
-    margin: 0;
-    font-size: 32px;
-}
-
-.listening-card p {
-    color: #aeb6c1;
-}
-
-
-/* =========================================================
-   LEARN MODAL
-   ========================================================= */
-
-#learnModal {
-
-    display: none;
-
-    position: fixed;
-
-    inset: 0;
-
-    z-index: 1100;
-
-    background:
-        rgba(0,0,0,.75);
-
-    align-items: center;
-
-    justify-content: center;
-
-}
-
-#learnModal.active {
-    display: flex;
-}
-
-.learn-card {
-
-    width: min(500px, 90%);
-
-    background: #171d26;
-
-    border-radius: 18px;
-
-    padding: 25px;
-
-}
-
-.learn-card h2 {
-    margin-top: 0;
-}
-
-.learn-info {
-
-    background: #202630;
-
-    padding: 12px;
-
-    border-radius: 10px;
-
-    margin-bottom: 15px;
-
-}
-
-#learnLabel {
-
-    width: 100%;
-
-    padding: 13px;
-
-    border-radius: 10px;
-
-    border: 1px solid #46505e;
-
-    background: #0d1117;
-
-    color: white;
-
-    font-size: 16px;
-
-}
-
-.learn-buttons {
-
-    display: flex;
-
-    gap: 10px;
-
-    margin-top: 15px;
-
-}
-
-.learn-buttons button {
-    flex: 1;
-}
-
-
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
-
-.navigation {
-
-    margin-top: 12px;
-
-    background: #202630;
-
-    border-radius: 10px;
-
-    padding: 12px;
-
-    color: #d9e2ec;
-
-}
-
-
-/* =========================================================
-   RESPONSIVE
-   ========================================================= */
-
-@media(max-width: 900px) {
-
-    .container {
-        grid-template-columns: 1fr;
-    }
-
-}
-
-</style>
-
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at 10% 0%,#102640 0,#07111f 40%,#050b14 100%);
+      color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input,select{font:inherit}
+    button{cursor:pointer}
+    .app{max-width:1500px;margin:auto;padding:22px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:13px}
+    .logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));color:#03121b;font-weight:900;font-size:22px}
+    h1{font-size:21px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+    .status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+    .grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.55fr);gap:18px}
+    .panel{background:linear-gradient(180deg,rgba(16,31,51,.94),rgba(10,22,37,.94));
+      border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+    .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+    .panel-title{font-weight:750}.panel-meta{font-size:12px;color:var(--muted)}
+    .camera-wrap{position:relative;background:#02060b;aspect-ratio:16/10;overflow:hidden}
+    video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(1)}
+    canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
+    .camera-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted)}
+    .camera-empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:7px}
+    .live-badge{position:absolute;top:14px;left:14px;padding:6px 9px;border-radius:99px;background:rgba(0,0,0,.55);
+      backdrop-filter:blur(8px);font-size:11px;font-weight:700;letter-spacing:.06em}
+    .controls{display:flex;flex-wrap:wrap;gap:9px;padding:14px;border-top:1px solid var(--line)}
+    .btn{border:1px solid var(--line);background:#13243a;color:var(--text);padding:10px 13px;border-radius:11px;font-weight:650}
+    .btn:hover{border-color:#3a587b;background:#172b45}
+    .btn.primary{background:linear-gradient(135deg,#1c9f91,#357ee6);border:0}
+    .btn.danger{color:#ffdce0;border-color:#6c2934;background:#2a1118}
+    .btn.ghost{background:transparent}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .side{display:flex;flex-direction:column;gap:18px}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px}
+    .stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:13px}
+    .stat b{display:block;font-size:24px}.stat span{font-size:11px;color:var(--muted)}
+    .feed{max-height:380px;overflow:auto;padding:10px 14px}
+    .feed-item{padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+    .feed-item:last-child{border-bottom:0}.feed-time{font-size:10px;color:#66809e}.feed-main{font-size:13px;margin-top:3px}
+    .drawer{margin-top:18px}.tabs{display:flex;gap:5px;padding:10px;border-bottom:1px solid var(--line)}
+    .tab{border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px}.tab.active{background:#172b45;color:var(--text)}
+    .tab-content{display:none;padding:16px}.tab-content.active{display:block}
+    .list{display:grid;gap:9px}.card{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.025)}
+    .card-row{display:flex;justify-content:space-between;gap:12px}.muted{color:var(--muted);font-size:12px}
+    .modal{position:fixed;inset:0;background:rgba(1,5,10,.75);backdrop-filter:blur(7px);display:none;place-items:center;padding:20px;z-index:50}
+    .modal.open{display:grid}.modal-card{width:min(460px,100%);background:#0c1929;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+    .modal h2{margin:0 0 6px}.modal p{color:var(--muted);font-size:13px}.input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#07111f;color:var(--text);outline:none}
+    .input:focus{border-color:var(--accent2)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+    .toast{position:fixed;right:22px;bottom:22px;background:#102238;border:1px solid var(--line);padding:12px 15px;border-radius:12px;
+      box-shadow:var(--shadow);display:none;z-index:80}.toast.show{display:block}
+    .progress{height:7px;background:#06101c;border-radius:99px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+    .shortcut{font-size:11px;color:var(--muted);padding:0 14px 14px}
+    @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}}
+    @media(max-width:600px){.app{padding:10px}header{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}.controls .btn{flex:1}}
+  </style>
 </head>
-
-
 <body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">V</div>
+      <div><h1>Vaishu AI</h1><div class="sub">Vision • Memory • Learning Assistant</div></div>
+    </div>
+    <div class="status"><i class="dot"></i><span id="status">Starting camera…</span></div>
+  </header>
 
+  <main class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div><div class="panel-title">Live Vision</div><div class="panel-meta" id="modelInfo">Model loading on first scan</div></div>
+        <div class="panel-meta" id="fps">—</div>
+      </div>
+      <div class="camera-wrap" id="cameraWrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="camera-empty" id="empty">
+          <div><strong>Camera is waiting</strong><span>Allow camera access to start Vaishu.</span></div>
+        </div>
+        <div class="live-badge" id="liveBadge">STANDBY</div>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="cameraBtn" onclick="toggleCamera()">Start Camera</button>
+        <button class="btn" id="scanBtn" onclick="toggleScanning()" disabled>Start Scanning</button>
+        <button class="btn" onclick="toggleVoice()" id="voiceBtn">🔊 Voice On</button>
+        <button class="btn" onclick="startListening()" id="askBtn">🎤 Ask Vaishu</button>
+        <button class="btn ghost" onclick="describeScene()">Describe Scene</button>
+        <button class="btn ghost" onclick="resetSession()">Reset Session</button>
+      </div>
+      <div class="shortcut">Tip: click a yellow/unknown detection box to teach Vaishu its name.</div>
+    </section>
 
-<header>
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head"><div class="panel-title">Session</div><div class="panel-meta" id="userLabel">Guest</div></div>
+        <div class="stats">
+          <div class="stat"><b id="statObjects">0</b><span>Known objects</span></div>
+          <div class="stat"><b id="statLearned">0</b><span>Learned labels</span></div>
+          <div class="stat"><b id="statExamples">0</b><span>Training examples</span></div>
+          <div class="stat"><b id="statNew">0</b><span>New this session</span></div>
+        </div>
+      </section>
 
-<h1>🧠 Vaishu AI Vision Assistant</h1>
+      <section class="panel">
+        <div class="panel-head"><div class="panel-title">Activity</div><div class="panel-meta" id="lastInference">—</div></div>
+        <div class="feed" id="feed"></div>
+      </section>
 
-<p>
-Visual detection • memory • learning • voice assistance
-</p>
+      <section class="panel">
+        <div class="panel-head"><div class="panel-title">Custom Training</div><div class="panel-meta" id="trainingStatus">Idle</div></div>
+        <div style="padding:14px">
+          <div class="muted">Manual labels become training examples. More varied examples produce a better custom detector.</div>
+          <div class="progress"><i id="trainProgress"></i></div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <input class="input" id="epochs" type="number" min="1" max="100" value="20" style="max-width:120px">
+            <button class="btn primary" onclick="trainModel()" id="trainBtn">Train Model</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
 
-</header>
-
-
-<div class="container">
-
-
-<!-- =====================================================
-     CAMERA
-====================================================== -->
-
-<section class="camera-section">
-
-<div
-    class="big-status"
-    id="assistantStatus">
-
-Vaishu is waiting to start.
-
+  <section class="panel drawer">
+    <div class="tabs">
+      <button class="tab active" data-tab="detections">Current detections</button>
+      <button class="tab" data-tab="memory">Memory</button>
+      <button class="tab" data-tab="logs">Logs</button>
+      <button class="tab" data-tab="training">Training examples</button>
+      <div style="flex:1"></div>
+      <button class="btn" onclick="exportLogs('csv')">CSV</button>
+      <button class="btn" onclick="exportLogs('json')">JSON</button>
+      <button class="btn" onclick="exportLogs('txt')">TXT</button>
+      <button class="btn" onclick="exportPDF()">PDF</button>
+    </div>
+    <div class="tab-content active" id="tab-detections"><div class="list" id="detectionsList"></div></div>
+    <div class="tab-content" id="tab-memory"><div class="list" id="memoryList"></div></div>
+    <div class="tab-content" id="tab-logs"><div class="list" id="logsList"></div></div>
+    <div class="tab-content" id="tab-training"><div class="list" id="trainingList"></div></div>
+  </section>
 </div>
 
-
-<div class="camera-wrapper">
-
-<video
-    id="video"
-    autoplay
-    playsinline>
-</video>
-
-<canvas id="overlay"></canvas>
-
+<div class="modal" id="learnModal">
+  <div class="modal-card">
+    <h2>Teach Vaishu</h2>
+    <p id="learnHint">Give this object a name. Vaishu will remember the label and save a training example from the current camera frame.</p>
+    <input class="input" id="labelInput" maxlength="100" placeholder="Example: my water bottle">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeLearn()">Cancel</button>
+      <button class="btn primary" onclick="submitLearn()">Learn Object</button>
+    </div>
+  </div>
 </div>
 
-
-<div class="controls">
-
-<select id="cameraSelect">
-
-<option value="">
-Select camera
-</option>
-
-</select>
-
-
-<button
-    onclick="startCamera()"
-    class="success">
-
-▶ Start Camera
-
-</button>
-
-
-<button
-    onclick="stopCamera()"
-    class="danger">
-
-■ Stop
-
-</button>
-
-
-<button
-    onclick="toggleVoice()"
-    id="voiceButton">
-
-🔊 Voice ON
-
-</button>
-
-
-<button
-    onclick="toggleListening()"
-    id="askButton"
-    class="listen">
-
-🎤 Ask Vaishu
-
-</button>
-
+<div class="modal" id="askModal">
+  <div class="modal-card">
+    <h2>Ask Vaishu</h2>
+    <p>Ask what Vaishu sees, how many objects are visible, or where a specific object is.</p>
+    <input class="input" id="questionInput" placeholder="What do you see?">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAsk()">Cancel</button>
+      <button class="btn primary" onclick="submitQuestion()">Ask</button>
+    </div>
+  </div>
 </div>
 
-
-<div class="voice-box">
-
-<input
-    id="question"
-    placeholder="Type a question for Vaishu...">
-
-<button onclick="askVaishu()">
-Ask
-</button>
-
-</div>
-
-
-<div
-    class="navigation"
-    id="navigation">
-
-Vaishu is ready.
-
-</div>
-
-</section>
-
-
-<!-- =====================================================
-     RIGHT PANEL
-====================================================== -->
-
-<section class="panel">
-
-
-<!-- STATS -->
-
-<div class="stats">
-
-<div class="stat">
-
-<div
-    class="stat-number"
-    id="totalLearned">
-
-0
-
-</div>
-
-<div class="stat-label">
-
-🧠 TOTAL LEARNED
-
-</div>
-
-</div>
-
-
-<div class="stat">
-
-<div
-    class="stat-number"
-    id="sessionLearned">
-
-0
-
-</div>
-
-<div class="stat-label">
-
-✨ NEW THIS SESSION
-
-</div>
-
-</div>
-
-
-<div class="stat">
-
-<div
-    class="stat-number"
-    id="newCount">
-
-0
-
-</div>
-
-<div class="stat-label">
-
-🆕 NEW DETECTIONS
-
-</div>
-
-</div>
-
-
-<div class="stat">
-
-<div
-    class="stat-number"
-    id="activeCount">
-
-0
-
-</div>
-
-<div class="stat-label">
-
-👁 ACTIVE OBJECTS
-
-</div>
-
-</div>
-
-</div>
-
-
-<!-- NEW -->
-
-<div class="section-title">
-
-<h2>
-🆕 New Detections
-</h2>
-
-<span
-    class="badge"
-    id="newBadge">
-
-0
-
-</span>
-
-</div>
-
-
-<div
-    id="newDetections"
-    class="detection-list">
-
-Waiting for new detections.
-
-</div>
-
-
-<!-- NEEDS LABEL -->
-
-<div class="section-title">
-
-<h2>
-❓ Ask Me To Learn
-</h2>
-
-<span
-    class="badge"
-    id="labelBadge">
-
-0
-
-</span>
-
-</div>
-
-
-<div
-    id="needsLabel"
-    class="detection-list">
-
-No objects waiting for a label.
-
-</div>
-
-
-<!-- ALL CURRENT -->
-
-<div class="section-title">
-
-<h2>
-👁 Current Detections
-</h2>
-
-<span
-    class="badge"
-    id="detectionBadge">
-
-0
-
-</span>
-
-</div>
-
-
-<div
-    id="detections"
-    class="detection-list">
-
-No detections yet.
-
-</div>
-
-
-<!-- LOG -->
-
-<div class="section-title">
-
-<h2>
-🔊 Accessibility Log
-</h2>
-
-</div>
-
-
-<div
-    id="log"
-    class="log">
-
-</div>
-
-
-<div class="help">
-
-<p>
-<strong>Green box</strong> = newly detected.
-</p>
-
-<p>
-<strong>Red box</strong> = already detected and announced.
-</p>
-
-<p>
-<strong>Yellow box</strong> = Vaishu needs you to provide a label.
-</p>
-
-<p>
-Click any bounding box to pause detection and teach Vaishu.
-</p>
-
-</div>
-
-</section>
-
-</div>
-
-
-<!-- =====================================================
-     LISTENING OVERLAY
-====================================================== -->
-
-<div id="listeningOverlay">
-
-<div class="listening-card">
-
-<div class="listen-animation">
-🎤
-</div>
-
-<h1>
-I'm Listening
-</h1>
-
-<p id="listeningText">
-Ask Vaishu anything about what you see.
-</p>
-
-<p>
-Detection is paused while I listen.
-</p>
-
-<button
-    onclick="toggleListening()"
-    class="listening">
-
-⏹ Stop Listening
-
-</button>
-
-</div>
-
-</div>
-
-
-<!-- =====================================================
-     LEARN MODAL
-====================================================== -->
-
-<div id="learnModal">
-
-<div class="learn-card">
-
-<h2>
-🧠 Teach Vaishu
-</h2>
-
-<div
-    class="learn-info"
-    id="learnInfo">
-
-</div>
-
-<p>
-Should I learn this object?
-</p>
-
-<input
-    id="learnLabel"
-    placeholder="Enter a name, e.g. my bottle">
-
-<div class="learn-buttons">
-
-<button
-    onclick="confirmLearning()"
-    class="success">
-
-✓ Yes, Learn
-
-</button>
-
-<button
-    onclick="closeLearnModal()"
-    class="danger">
-
-✕ Cancel
-
-</button>
-
-</div>
-
-</div>
-
-</div>
-
+<div class="toast" id="toast"></div>
 
 <script>
+const video = document.getElementById("video");
+const overlay = document.getElementById("overlay");
+const ctx = overlay.getContext("2d");
+const empty = document.getElementById("empty");
 
-
-// ============================================================
-// GLOBAL STATE
-// ============================================================
-
-let video =
-    document.getElementById("video");
-
-let overlay =
-    document.getElementById("overlay");
-
-let ctx =
-    overlay.getContext("2d");
-
-let cameraStream = null;
-
+let stream = null;
 let detecting = false;
-
-let listening = false;
-
+let timer = null;
+let busy = false;
 let voiceEnabled = true;
-
 let recognition = null;
-
-let userName = "";
-
 let latestDetections = [];
+let pendingTrack = null;
+let userName = localStorage.getItem("vaishu_user_name") || "";
+let lastDetectionAt = 0;
 
-let selectedDetection = null;
+const colors = {
+  new: "#55d6be",
+  already_detected: "#63a4ff",
+  needs_label: "#ffc857",
+  stabilizing: "#91a4bd"
+};
 
-let sessionLearned = 0;
-
-let lastDetectionTime = 0;
-
-
-// ============================================================
-// SPEECH
-// ============================================================
-
-function speak(text) {
-
-    if (!voiceEnabled) {
-        return;
-    }
-
-    if (listening) {
-        return;
-    }
-
-    if (!("speechSynthesis" in window)) {
-        return;
-    }
-
-    window.speechSynthesis.cancel();
-
-    const speech =
-        new SpeechSynthesisUtterance(text);
-
-    speech.rate = .92;
-
-    speech.pitch = 1.05;
-
-    speech.volume = 1;
-
-    const voices =
-        window.speechSynthesis.getVoices();
-
-    const preferred =
-        voices.find(v =>
-            /female|samantha|zira|google us english/i
-            .test(v.name)
-        );
-
-    if (preferred) {
-        speech.voice = preferred;
-    }
-
-    window.speechSynthesis.speak(speech);
+function toast(message){
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.classList.add("show");
+  clearTimeout(window.__toast);
+  window.__toast = setTimeout(()=>el.classList.remove("show"), 2600);
 }
 
-
-// ============================================================
-// STOP VOICE IMMEDIATELY
-// ============================================================
-
-function stopVoiceImmediately() {
-
-    if ("speechSynthesis" in window) {
-
-        window.speechSynthesis.cancel();
-
-        window.speechSynthesis.pause();
-
-    }
-
+function log(message){
+  const feed = document.getElementById("feed");
+  const row = document.createElement("div");
+  row.className = "feed-item";
+  row.innerHTML = `<div class="feed-time">${new Date().toLocaleTimeString()}</div><div class="feed-main">${escapeHtml(message)}</div>`;
+  feed.prepend(row);
+  while(feed.children.length > 60) feed.lastChild.remove();
 }
 
-
-// ============================================================
-// LOG
-// ============================================================
-
-function addLog(message) {
-
-    const log =
-        document.getElementById("log");
-
-    const entry =
-        document.createElement("div");
-
-    entry.className =
-        "log-entry";
-
-    const now =
-        new Date().toLocaleTimeString();
-
-    entry.innerHTML =
-        `<strong>[${now}]</strong> ${escapeHtml(message)}`;
-
-    log.prepend(entry);
-
+function escapeHtml(value){
+  const d = document.createElement("div");
+  d.textContent = value ?? "";
+  return d.innerHTML;
 }
 
-
-// ============================================================
-// STATUS
-// ============================================================
-
-function setStatus(
-    text,
-    mode = ""
-) {
-
-    const status =
-        document.getElementById(
-            "assistantStatus"
-        );
-
-    status.textContent =
-        text;
-
-    status.className =
-        "big-status " + mode;
-
+function setStatus(text){
+  document.getElementById("status").textContent = text;
 }
 
-
-// ============================================================
-// CAMERA LIST
-// ============================================================
-
-async function loadCameras() {
-
-    const select =
-        document.getElementById(
-            "cameraSelect"
-        );
-
-    try {
-
-        const devices =
-            await navigator.mediaDevices
-                .enumerateDevices();
-
-        const cameras =
-            devices.filter(
-                d =>
-                    d.kind === "videoinput"
-            );
-
-        select.innerHTML = "";
-
-        cameras.forEach(
-            (camera, index) => {
-
-                const option =
-                    document.createElement(
-                        "option"
-                    );
-
-                option.value =
-                    camera.deviceId;
-
-                option.textContent =
-                    camera.label ||
-                    `Camera ${index + 1}`;
-
-                select.appendChild(
-                    option
-                );
-
-            }
-        );
-
-        if (!cameras.length) {
-
-            select.innerHTML =
-                `<option>
-                    No cameras found
-                </option>`;
-
-        }
-
-    } catch (error) {
-
-        addLog(
-            "Camera enumeration error: " +
-            error.message
-        );
-
-    }
+function speak(text){
+  if(!voiceEnabled || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = .98; u.pitch = 1;
+  speechSynthesis.speak(u);
 }
 
-
-// ============================================================
-// START CAMERA
-// ============================================================
-
-async function startCamera() {
-
-    try {
-
-        if (listening) {
-            stopListening();
-        }
-
-        stopCamera();
-
-        const select =
-            document.getElementById(
-                "cameraSelect"
-            );
-
-        const deviceId =
-            select.value;
-
-        const constraints = {
-
-            video: {
-
-                width: {
-                    ideal: 1280
-                },
-
-                height: {
-                    ideal: 720
-                },
-
-                facingMode: "user"
-
-            },
-
-            audio: false
-
-        };
-
-        if (deviceId) {
-
-            constraints.video.deviceId = {
-                exact: deviceId
-            };
-
-        }
-
-        cameraStream =
-            await navigator
-                .mediaDevices
-                .getUserMedia(
-                    constraints
-                );
-
-        video.srcObject =
-            cameraStream;
-
-        detecting = true;
-
-        setStatus(
-            "🟢 Vaishu is watching.",
-            "new"
-        );
-
-        addLog(
-            "Camera started."
-        );
-
-        speak(
-            `Camera started. I'm ready ${
-                userName || "there"
-            }.`
-        );
-
-        detectionLoop();
-
-    } catch (error) {
-
-        detecting = false;
-
-        setStatus(
-            "Camera could not be opened."
-        );
-
-        addLog(
-            "Camera error: " +
-            error.message
-        );
-
-    }
-
+async function startSession(){
+  if(!userName){
+    userName = prompt("Hello, I'm Vaishu. May I know your name?")?.trim() || "Guest";
+    localStorage.setItem("vaishu_user_name", userName);
+  }
+  document.getElementById("userLabel").textContent = userName;
+  const r = await fetch("/session", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name:userName, permanent:true})
+  });
+  const data = await r.json();
+  if(data.success) updateStats(data);
+  await refreshPanels();
 }
 
-
-// ============================================================
-// STOP CAMERA
-// ============================================================
-
-function stopCamera() {
-
-    detecting = false;
-
-    if (cameraStream) {
-
-        cameraStream
-            .getTracks()
-            .forEach(
-                track =>
-                    track.stop()
-            );
-
-        cameraStream = null;
-
-    }
-
-    video.srcObject = null;
-
-    ctx.clearRect(
-        0,
-        0,
-        overlay.width,
-        overlay.height
-    );
-
-    setStatus(
-        "Vaishu is waiting to start."
-    );
-
+function updateStats(data){
+  document.getElementById("statObjects").textContent = data.memory_count ?? data.known_objects ?? 0;
+  document.getElementById("statLearned").textContent = data.total_learned ?? data.learned_count ?? data.learned_labels ?? 0;
+  document.getElementById("statExamples").textContent = data.training_examples ?? 0;
+  document.getElementById("statNew").textContent = data.new_detections_count ?? 0;
+  if(data.inference_ms != null) document.getElementById("lastInference").textContent = `${data.inference_ms} ms`;
+  if(data.model) document.getElementById("modelInfo").textContent = data.model;
 }
 
-
-// ============================================================
-// DETECTION LOOP
-// ============================================================
-
-async function detectionLoop() {
-
-    if (!detecting || listening) {
-        return;
-    }
-
-    const now =
-        Date.now();
-
-    if (
-        now - lastDetectionTime <
-        250
-    ) {
-
-        requestAnimationFrame(
-            detectionLoop
-        );
-
-        return;
-
-    }
-
-    lastDetectionTime =
-        now;
-
-    if (video.readyState >= 2) {
-
-        try {
-
-            const canvas =
-                document.createElement(
-                    "canvas"
-                );
-
-            canvas.width =
-                video.videoWidth;
-
-            canvas.height =
-                video.videoHeight;
-
-            const temp =
-                canvas.getContext("2d");
-
-            temp.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-            const blob =
-                await new Promise(
-                    resolve =>
-                        canvas.toBlob(
-                            resolve,
-                            "image/jpeg",
-                            .82
-                        )
-                );
-
-            const formData =
-                new FormData();
-
-            formData.append(
-                "frame",
-                blob,
-                "frame.jpg"
-            );
-
-            // IMPORTANT:
-            // Send the actual user to Flask.
-            formData.append(
-                "user",
-                userName || "Guest"
-            );
-
-            const response =
-                await fetch(
-                    "/detect",
-                    {
-                        method: "POST",
-                        body: formData
-                    }
-                );
-
-            const data =
-                await response.json();
-
-            if (!detecting || listening) {
-                return;
-            }
-
-            if (data.success) {
-
-                latestDetections =
-                    data.detections || [];
-
-                drawDetections(
-                    latestDetections
-                );
-
-                updateAllPanels(
-                    latestDetections,
-                    data
-                );
-
-                processNewDetections(
-                    data
-                );
-
-                updateNavigation(
-                    data
-                );
-
-            } else {
-
-                addLog(
-                    "Detection error: " +
-                    data.error
-                );
-
-            }
-
-        } catch (error) {
-
-            console.error(
-                error
-            );
-
-        }
-
-    }
-
-    if (detecting && !listening) {
-
-        requestAnimationFrame(
-            detectionLoop
-        );
-
-    }
-
+async function toggleCamera(){
+  if(stream){ stopCamera(); return; }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:720},facingMode:"user"},
+      audio:false
+    });
+    video.srcObject = stream;
+    await video.play();
+    empty.style.display = "none";
+    document.getElementById("cameraBtn").textContent = "Stop Camera";
+    document.getElementById("scanBtn").disabled = false;
+    setStatus("Camera ready");
+    document.getElementById("liveBadge").textContent = "READY";
+    resizeCanvas();
+    log("📷 Camera started.");
+  }catch(err){
+    toast("Camera access was not granted.");
+    log(`Camera error: ${err.message}`);
+  }
 }
 
-
-// ============================================================
-// DRAW DETECTIONS
-// ============================================================
-
-function drawDetections(
-    detections
-) {
-
-    overlay.width =
-        video.videoWidth;
-
-    overlay.height =
-        video.videoHeight;
-
-    ctx.clearRect(
-        0,
-        0,
-        overlay.width,
-        overlay.height
-    );
-
-    detections.forEach(
-        det => {
-
-            const box =
-                det.box;
-
-            const x =
-                box[0] *
-                overlay.width;
-
-            const y =
-                box[1] *
-                overlay.height;
-
-            const width =
-                (box[2] - box[0]) *
-                overlay.width;
-
-            const height =
-                (box[3] - box[1]) *
-                overlay.height;
-
-
-            // ------------------------------------------------
-            // COLOR
-            // ------------------------------------------------
-
-            let color =
-                "#00ff66";
-
-            if (
-                det.box_state ===
-                "detected"
-            ) {
-
-                // Already announced.
-                color =
-                    "#ff3030";
-
-            } else if (
-                det.box_state ===
-                "unknown"
-            ) {
-
-                // Needs label.
-                color =
-                    "#ffc107";
-
-            } else if (
-                det.state ===
-                "stabilizing"
-            ) {
-
-                color =
-                    "#00aaff";
-
-            }
-
-
-            ctx.lineWidth =
-                5;
-
-            ctx.strokeStyle =
-                color;
-
-            ctx.strokeRect(
-                x,
-                y,
-                width,
-                height
-            );
-
-
-            // ------------------------------------------------
-            // LABEL
-            // ------------------------------------------------
-
-            const label =
-                `${det.class} ` +
-                `${det.confidence_percent}%`;
-
-            ctx.font =
-                "bold 18px Arial";
-
-            const textWidth =
-                ctx.measureText(
-                    label
-                ).width;
-
-            ctx.fillStyle =
-                "rgba(0,0,0,.80)";
-
-            ctx.fillRect(
-                x,
-                Math.max(
-                    0,
-                    y - 32
-                ),
-                textWidth + 16,
-                32
-            );
-
-            ctx.fillStyle =
-                color;
-
-            ctx.fillText(
-                label,
-                x + 8,
-                Math.max(
-                    22,
-                    y - 9
-                )
-            );
-
-        }
-    );
-
+function stopCamera(){
+  stopScanning();
+  stream.getTracks().forEach(t=>t.stop());
+  stream = null; video.srcObject = null;
+  document.getElementById("cameraBtn").textContent = "Start Camera";
+  document.getElementById("scanBtn").disabled = true;
+  empty.style.display = "grid";
+  document.getElementById("liveBadge").textContent = "STANDBY";
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  setStatus("Camera stopped");
 }
 
-
-// ============================================================
-// CLICK ON BOUNDING BOX
-// ============================================================
-
-overlay.addEventListener(
-    "click",
-    function(event) {
-
-        if (
-            listening ||
-            !latestDetections.length
-        ) {
-            return;
-        }
-
-        const rect =
-            overlay.getBoundingClientRect();
-
-        const x =
-            (
-                event.clientX -
-                rect.left
-            ) / rect.width;
-
-        const y =
-            (
-                event.clientY -
-                rect.top
-            ) / rect.height;
-
-
-        for (
-            const det
-            of latestDetections
-        ) {
-
-            const box =
-                det.box;
-
-            if (
-                x >= box[0] &&
-                x <= box[2] &&
-                y >= box[1] &&
-                y <= box[3]
-            ) {
-
-                openLearnModal(
-                    det
-                );
-
-                return;
-
-            }
-
-        }
-
-    }
-);
-
-
-// ============================================================
-// PANELS
-// ============================================================
-
-function updateAllPanels(
-    detections,
-    data
-) {
-
-    document.getElementById(
-        "detectionBadge"
-    ).textContent =
-        detections.length;
-
-
-    document.getElementById(
-        "activeCount"
-    ).textContent =
-        data.active_tracks || 0;
-
-
-    document.getElementById(
-        "totalLearned"
-    ).textContent =
-        data.total_learned || 0;
-
-
-    const newObjects =
-        detections.filter(
-            d =>
-                d.state === "new"
-        );
-
-    const unknownObjects =
-        detections.filter(
-            d =>
-                d.needs_label ||
-                d.state ===
-                "needs_label"
-        );
-
-
-    document.getElementById(
-        "newCount"
-    ).textContent =
-        newObjects.length;
-
-
-    document.getElementById(
-        "newBadge"
-    ).textContent =
-        newObjects.length;
-
-
-    document.getElementById(
-        "labelBadge"
-    ).textContent =
-        unknownObjects.length;
-
-
-    renderDetectionList(
-        document.getElementById(
-            "detections"
-        ),
-        detections
-    );
-
-
-    renderDetectionList(
-        document.getElementById(
-            "newDetections"
-        ),
-        newObjects
-    );
-
-
-    renderNeedsLabel(
-        unknownObjects
-    );
-
+function toggleScanning(){
+  detecting ? stopScanning() : startScanning();
 }
 
-
-// ============================================================
-// DETECTION LIST
-// ============================================================
-
-function renderDetectionList(
-    container,
-    detections
-) {
-
-    if (!detections.length) {
-
-        container.innerHTML =
-            "None.";
-
-        return;
-
-    }
-
-    container.innerHTML = "";
-
-    detections.forEach(
-        det => {
-
-            const item =
-                document.createElement(
-                    "div"
-                );
-
-            item.className =
-                "detection-item " +
-                (
-                    det.box_state ===
-                    "detected"
-                    ? "detected"
-                    :
-                    det.box_state ===
-                    "unknown"
-                    ? "unknown"
-                    : "new"
-                );
-
-
-            let stateText =
-                "NEW DETECTION";
-
-            let stateClass =
-                "new-text";
-
-
-            if (
-                det.box_state ===
-                "detected"
-            ) {
-
-                stateText =
-                    "✓ ALREADY DETECTED";
-
-                stateClass =
-                    "detected-text";
-
-            }
-
-
-            if (
-                det.box_state ===
-                "unknown"
-            ) {
-
-                stateText =
-                    "❓ NEEDS LABEL";
-
-                stateClass =
-                    "unknown-text";
-
-            }
-
-
-            item.innerHTML = `
-
-                <div class="detection-name">
-                    ${escapeHtml(det.class)}
-                </div>
-
-                <div class="confidence">
-                    Confidence:
-                    <strong>
-                        ${det.confidence_percent}%
-                    </strong>
-                </div>
-
-                <div class="position">
-                    ${escapeHtml(det.position)}
-                </div>
-
-                <div class="position">
-                    ${escapeHtml(det.distance)}
-                </div>
-
-                <div class="state-text ${stateClass}">
-                    ${stateText}
-                </div>
-
-            `;
-
-
-            item.onclick =
-                () =>
-                    openLearnModal(
-                        det
-                    );
-
-            container.appendChild(
-                item
-            );
-
-        }
-    );
-
+function startScanning(){
+  if(!stream) return toast("Start the camera first.");
+  detecting = true;
+  document.getElementById("scanBtn").textContent = "Stop Scanning";
+  document.getElementById("liveBadge").textContent = "LIVE";
+  setStatus("Vaishu is watching");
+  log("👁️ Continuous scanning started.");
+  detectLoop();
 }
 
-
-// ============================================================
-// NEEDS LABEL
-// ============================================================
-
-function renderNeedsLabel(
-    detections
-) {
-
-    const container =
-        document.getElementById(
-            "needsLabel"
-        );
-
-    if (!detections.length) {
-
-        container.innerHTML =
-            "No objects waiting for a label.";
-
-        return;
-
-    }
-
-    container.innerHTML = "";
-
-    detections.forEach(
-        det => {
-
-            const item =
-                document.createElement(
-                    "div"
-                );
-
-            item.className =
-                "detection-item unknown";
-
-            item.innerHTML = `
-
-                <div class="detection-name">
-                    ❓ ${escapeHtml(det.class)}
-                </div>
-
-                <div class="confidence">
-                    Confidence:
-                    ${det.confidence_percent}%
-                </div>
-
-                <div class="state-text unknown-text">
-                    CLICK TO TEACH VAISHU
-                </div>
-
-            `;
-
-            item.onclick =
-                () =>
-                    openLearnModal(
-                        det
-                    );
-
-            container.appendChild(
-                item
-            );
-
-        }
-    );
-
+function stopScanning(){
+  detecting = false;
+  if(timer) clearTimeout(timer);
+  timer = null;
+  document.getElementById("scanBtn").textContent = "Start Scanning";
+  document.getElementById("liveBadge").textContent = stream ? "READY" : "STANDBY";
 }
 
-
-// ============================================================
-// NEW DETECTIONS
-// ============================================================
-
-function processNewDetections(
-    data
-) {
-
-    const newDetections =
-        data.new_detections || [];
-
-    if (!newDetections.length) {
-        return;
-    }
-
-
-    newDetections.forEach(
-        item => {
-
-            sessionLearned++;
-
-            addLog(
-                `🆕 NEW | ${item.name}`
-            );
-
-        }
-    );
-
-
-    document.getElementById(
-        "sessionLearned"
-    ).textContent =
-        sessionLearned;
-
-
-    /*
-     * Backend has already decided that
-     * these are new and should be announced.
-     *
-     * Do NOT use a frontend cooldown.
-     */
-
-    if (!listening) {
-
-        const message =
-            newDetections
-                .map(
-                    d => d.message
-                )
-                .join(" ");
-
-        speak(
-            message +
-            " Moving to the next object."
-        );
-
-    }
-
+function canvasFrame(){
+  const c = document.createElement("canvas");
+  c.width = video.videoWidth || 640;
+  c.height = video.videoHeight || 480;
+  c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+  return c;
 }
 
-
-// ============================================================
-// NAVIGATION
-// ============================================================
-
-function updateNavigation(
-    data
-) {
-
-    const nav =
-        document.getElementById(
-            "navigation"
-        );
-
-    if (data.navigation) {
-
-        nav.textContent =
-            data.navigation;
-
+async function detectLoop(){
+  if(!detecting || busy || !stream) return;
+  busy = true;
+  try{
+    const frame = canvasFrame();
+    const blob = await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.78));
+    const fd = new FormData();
+    fd.append("frame",blob,"frame.jpg");
+    fd.append("user",userName || "Guest");
+    const response = await fetch("/detect",{method:"POST",body:fd});
+    const data = await response.json();
+    if(data.success){
+      latestDetections = data.detections || [];
+      updateStats(data);
+      drawDetections(latestDetections);
+      renderDetections(latestDetections);
+      setStatus(data.navigation || "Vaishu is watching");
+      if(data.new_detections?.length){
+        data.new_detections.forEach(x=>log(`✨ ${x.message}`));
+        speak(data.voice);
+      }
+      if(data.needs_label?.length) log("🏷️ An object needs a name. Click its box.");
+      lastDetectionAt = Date.now();
+    }else{
+      log(`Detection error: ${data.error}`);
     }
-
+  }catch(err){
+    log(`Connection error: ${err.message}`);
+  }finally{
+    busy = false;
+    if(detecting) timer = setTimeout(detectLoop, 220);
+  }
 }
 
-
-// ============================================================
-// LEARNING MODAL
-// ============================================================
-
-function openLearnModal(
-    detection
-) {
-
-    if (listening) {
-        return;
-    }
-
-    selectedDetection =
-        detection;
-
-
-    // Pause detection.
-
-    detecting = false;
-
-
-    // Stop speech immediately.
-
-    stopVoiceImmediately();
-
-
-    setStatus(
-        "⏸ Detection paused — object selected.",
-        "paused"
-    );
-
-
-    const info =
-        document.getElementById(
-            "learnInfo"
-        );
-
-
-    info.innerHTML = `
-
-        <strong>
-            ${escapeHtml(
-                detection.class
-            )}
-        </strong>
-
-        <br><br>
-
-        Confidence:
-        ${detection.confidence_percent}%
-
-        <br>
-
-        Position:
-        ${escapeHtml(
-            detection.position
-        )}
-
-        <br>
-
-        Distance:
-        ${escapeHtml(
-            detection.distance
-        )}
-
-        <br>
-
-        Color:
-        ${escapeHtml(
-            detection.color
-        )}
-
-    `;
-
-
-    document.getElementById(
-        "learnLabel"
-    ).value = "";
-
-
-    document.getElementById(
-        "learnModal"
-    ).classList.add(
-        "active"
-    );
-
-
-    document.getElementById(
-        "learnLabel"
-    ).focus();
-
-
-    addLog(
-        `Object selected: ${detection.class}`
-    );
-
+function resizeCanvas(){
+  overlay.width = video.clientWidth;
+  overlay.height = video.clientHeight;
 }
 
+window.addEventListener("resize", resizeCanvas);
+video.addEventListener("loadedmetadata", resizeCanvas);
 
-// ============================================================
-// CLOSE LEARN
-// ============================================================
-
-function closeLearnModal() {
-
-    document.getElementById(
-        "learnModal"
-    ).classList.remove(
-        "active"
-    );
-
-    selectedDetection = null;
-
-    if (
-        cameraStream &&
-        !listening
-    ) {
-
-        detecting = true;
-
-        setStatus(
-            "🟢 Vaishu is watching.",
-            "new"
-        );
-
-        detectionLoop();
-
-    }
-
+function drawDetections(detections){
+  resizeCanvas();
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  for(const det of detections){
+    const [x1,y1,x2,y2] = det.box;
+    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
+    const color=colors[det.state] || colors.already_detected;
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    const label=`${det.class} ${det.confidence_percent}%`;
+    ctx.font="600 12px system-ui";
+    const tw=ctx.measureText(label).width+14;
+    ctx.fillStyle=color; ctx.fillRect(x,Math.max(0,y-24),tw,24);
+    ctx.fillStyle="#06101c"; ctx.fillText(label,x+7,Math.max(16,y-8));
+  }
 }
 
+overlay.addEventListener("click", e=>{
+  if(!latestDetections.length) return;
+  const rect=overlay.getBoundingClientRect();
+  const px=(e.clientX-rect.left)/rect.width, py=(e.clientY-rect.top)/rect.height;
+  const hit=latestDetections.find(d=>{
+    const [x1,y1,x2,y2]=d.box;
+    return px>=x1&&px<=x2&&py>=y1&&py<=y2;
+  });
+  if(hit){
+    pendingTrack=hit.track_id;
+    document.getElementById("learnHint").textContent =
+      `Vaishu sees "${hit.class}" at ${hit.position}, ${hit.distance}. Give it the name you want remembered.`;
+    document.getElementById("labelInput").value="";
+    document.getElementById("learnModal").classList.add("open");
+    document.getElementById("labelInput").focus();
+  }
+});
 
-// ============================================================
-// CONFIRM LEARNING
-// ============================================================
-
-async function confirmLearning() {
-
-    if (!selectedDetection) {
-        return;
-    }
-
-    const label =
-        document.getElementById(
-            "learnLabel"
-        ).value.trim();
-
-
-    if (!label) {
-
-        alert(
-            "Please enter a name for this object."
-        );
-
-        return;
-
-    }
-
-
-    try {
-
-        const response =
-            await fetch(
-                "/learn-label",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-
-                    body: JSON.stringify({
-
-                        user:
-                            userName || "Guest",
-
-                        track_id:
-                            selectedDetection.track_id,
-
-                        label:
-                            label
-
-                    })
-
-                }
-            );
-
-
-        const data =
-            await response.json();
-
-
-        if (!data.success) {
-
-            alert(
-                data.error ||
-                "Could not learn object."
-            );
-
-            return;
-
-        }
-
-
-        addLog(
-            `🧠 LEARNED: ${label}`
-        );
-
-
-        document.getElementById(
-            "totalLearned"
-        ).textContent =
-            data.total_learned || 0;
-
-
-        speak(
-            `I learned this object as ${label}.`
-        );
-
-
-        closeLearnModal();
-
-
-    } catch (error) {
-
-        addLog(
-            "Learning error: " +
-            error.message
-        );
-
-    }
-
+function renderDetections(items){
+  const root=document.getElementById("detectionsList");
+  root.innerHTML = items.length ? items.map(d=>`
+    <div class="card" onclick="openLearnFor('${escapeAttr(d.track_id)}')">
+      <div class="card-row"><b>${escapeHtml(d.class)}</b><span>${d.confidence_percent}%</span></div>
+      <div class="muted">${escapeHtml(d.color)} • ${escapeHtml(d.size)} • ${escapeHtml(d.position)} • ${escapeHtml(d.distance)}</div>
+    </div>`).join("") : `<div class="muted">Nothing is currently detected.</div>`;
 }
 
+function escapeAttr(v){return String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")}
 
-// ============================================================
-// ASK VAISHU
-// ============================================================
+function openLearnFor(trackId){
+  const d=latestDetections.find(x=>x.track_id===trackId);
+  if(!d) return;
+  pendingTrack=trackId;
+  document.getElementById("learnHint").textContent=`Vaishu sees "${d.class}" at ${d.position}, ${d.distance}.`;
+  document.getElementById("labelInput").value="";
+  document.getElementById("learnModal").classList.add("open");
+  document.getElementById("labelInput").focus();
+}
+function closeLearn(){document.getElementById("learnModal").classList.remove("open");pendingTrack=null}
 
-function toggleListening() {
-
-    if (listening) {
-
-        stopListening();
-
-    } else {
-
-        startListening();
-
-    }
-
+async function submitLearn(){
+  const label=document.getElementById("labelInput").value.trim();
+  if(!label||!pendingTrack) return;
+  const frame=canvasFrame();
+  const blob=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.92));
+  const fd=new FormData();
+  fd.append("user",userName);fd.append("track_id",pendingTrack);fd.append("label",label);fd.append("frame",blob,"learning.jpg");
+  const r=await fetch("/learn-label",{method:"POST",body:fd});
+  const data=await r.json();
+  if(data.success){
+    toast(`Learned "${label}"`);
+    log(`🧠 Learned object as "${label}".`);
+    speak(`I learned this object as ${label}.`);
+    updateStats(data); closeLearn(); await refreshPanels();
+  }else toast(data.error||"Could not learn the object.");
 }
 
-
-// ============================================================
-// START CONTINUOUS LISTENING
-// ============================================================
-
-function startListening() {
-
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-
-    if (!SpeechRecognition) {
-
-        alert(
-            "Continuous voice input is not supported by this browser."
-        );
-
-        return;
-
-    }
-
-
-    // --------------------------------------------
-    // STOP EVERYTHING ELSE
-    // --------------------------------------------
-
-    detecting = false;
-
-    listening = true;
-
-    stopVoiceImmediately();
-
-
-    setStatus(
-        "🎤 Vaishu is listening...",
-        "listening"
-    );
-
-
-    document.getElementById(
-        "askButton"
-    ).textContent =
-        "⏹ Stop Listening";
-
-
-    document.getElementById(
-        "askButton"
-    ).classList.add(
-        "listening"
-    );
-
-
-    document.getElementById(
-        "listeningOverlay"
-    ).classList.add(
-        "active"
-    );
-
-
-    addLog(
-        "🎤 Vaishu listening mode started."
-    );
-
-
-    recognition =
-        new SpeechRecognition();
-
-
-    recognition.lang =
-        "en-US";
-
-
-    /*
-     * Keep listening.
-     */
-
-    recognition.continuous =
-        true;
-
-
-    recognition.interimResults =
-        true;
-
-
-    recognition.maxAlternatives =
-        1;
-
-
-    recognition.onstart =
-        function() {
-
-            setStatus(
-                "🎤 Vaishu is listening...",
-                "listening"
-            );
-
-        };
-
-
-    recognition.onresult =
-        function(event) {
-
-            let finalText = "";
-
-            let interimText = "";
-
-
-            for (
-                let i =
-                    event.resultIndex;
-
-                i <
-                event.results.length;
-
-                i++
-            ) {
-
-                const transcript =
-                    event.results[i][0]
-                        .transcript;
-
-                if (
-                    event.results[i].isFinal
-                ) {
-
-                    finalText +=
-                        transcript;
-
-                } else {
-
-                    interimText +=
-                        transcript;
-
-                }
-
-            }
-
-
-            const display =
-                finalText ||
-                interimText;
-
-
-            document.getElementById(
-                "listeningText"
-            ).textContent =
-                display ||
-                "I'm listening...";
-
-
-            if (finalText.trim()) {
-
-                addLog(
-                    `🎤 You: ${finalText}`
-                );
-
-
-                answerQuestion(
-                    finalText
-                );
-
-            }
-
-        };
-
-
-    recognition.onerror =
-        function(event) {
-
-            /*
-             * Ignore normal browser
-             * recognition interruptions.
-             */
-
-            if (
-                event.error !==
-                "no-speech" &&
-                event.error !==
-                "aborted"
-            ) {
-
-                addLog(
-                    "Voice input: " +
-                    event.error
-                );
-
-            }
-
-        };
-
-
-    recognition.onend =
-        function() {
-
-            /*
-             * Chrome sometimes ends recognition
-             * even when continuous=true.
-             *
-             * Restart it automatically while
-             * listening mode remains active.
-             */
-
-            if (
-                listening &&
-                recognition
-            ) {
-
-                try {
-
-                    recognition.start();
-
-                } catch (e) {}
-
-            }
-
-        };
-
-
-    try {
-
-        recognition.start();
-
-    } catch (error) {
-
-        addLog(
-            "Could not start microphone: " +
-            error.message
-        );
-
-    }
-
+function startListening(){
+  if(!("SpeechRecognition" in window || "webkitSpeechRecognition" in window)){
+    document.getElementById("askModal").classList.add("open");
+    document.getElementById("questionInput").focus();
+    return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR(); recognition.lang="en-US"; recognition.interimResults=false; recognition.maxAlternatives=1;
+  recognition.onstart=()=>{document.getElementById("askBtn").textContent="🎙️ Listening…";setStatus("Listening for your question…")};
+  recognition.onresult=e=>{answerQuestion(e.results[0][0].transcript)};
+  recognition.onerror=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu";document.getElementById("askModal").classList.add("open")};
+  recognition.onend=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu"};
+  recognition.start();
 }
 
-
-// ============================================================
-// STOP LISTENING
-// ============================================================
-
-function stopListening() {
-
-    listening = false;
-
-
-    if (recognition) {
-
-        try {
-
-            recognition.onend =
-                null;
-
-            recognition.stop();
-
-        } catch (error) {}
-
-        recognition = null;
-
-    }
-
-
-    document.getElementById(
-        "listeningOverlay"
-    ).classList.remove(
-        "active"
-    );
-
-
-    document.getElementById(
-        "askButton"
-    ).textContent =
-        "🎤 Ask Vaishu";
-
-
-    document.getElementById(
-        "askButton"
-    ).classList.remove(
-        "listening"
-    );
-
-
-    setStatus(
-        "🟢 Vaishu is watching.",
-        "new"
-    );
-
-
-    addLog(
-        "🎤 Listening mode stopped."
-    );
-
-
-    /*
-     * Resume detection.
-     */
-
-    if (cameraStream) {
-
-        detecting = true;
-
-        detectionLoop();
-
-    }
-
+function closeAsk(){document.getElementById("askModal").classList.remove("open")}
+function submitQuestion(){const q=document.getElementById("questionInput").value.trim();if(q){answerQuestion(q);document.getElementById("questionInput").value="";closeAsk()}}
+function answerQuestion(question){
+  const q=question.toLowerCase();
+  if(!latestDetections.length){speak("I don't currently see any objects.");log(`❓ ${question} → no objects detected.`);return}
+  if(q.includes("what")||q.includes("see")||q.includes("around")||q.includes("describe")){
+    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+    const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+    const detail=latestDetections.map(d=>`${d.class} is ${d.position}, ${d.distance}`).join(". ");
+    speak(`I currently see ${summary}. ${detail}.`);log(`❓ ${question} → ${summary}`);return;
+  }
+  if(q.includes("how many")||q.includes("number")){
+    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+    const answer=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+    speak(`I detect ${answer}.`);log(`❓ ${question} → ${answer}`);return;
+  }
+  const hit=latestDetections.find(d=>q.includes(d.class.toLowerCase()));
+  if(hit){const answer=`The ${hit.class} is ${hit.position}, ${hit.distance}, with ${hit.confidence_percent} percent confidence.`;speak(answer);log(`❓ ${question} → ${answer}`);return}
+  speak(`I can see ${latestDetections.length} objects. Ask me about a specific object.`);log(`❓ ${question} → object not named`);
 }
 
-
-// ============================================================
-// QUESTIONS
-// ============================================================
-
-function askVaishu() {
-
-    const input =
-        document.getElementById(
-            "question"
-        );
-
-    const question =
-        input.value.trim();
-
-
-    if (!question) {
-        return;
-    }
-
-
-    stopVoiceImmediately();
-
-    answerQuestion(
-        question
-    );
-
-
-    input.value = "";
-
+function toggleVoice(){
+  voiceEnabled=!voiceEnabled;
+  document.getElementById("voiceBtn").textContent=voiceEnabled?"🔊 Voice On":"🔇 Voice Off";
+  if(voiceEnabled) speak("Voice announcements enabled.");
 }
 
-
-// ============================================================
-// ANSWER QUESTIONS
-// ============================================================
-
-function answerQuestion(
-    question
-) {
-
-    const q =
-        question.toLowerCase();
-
-
-    if (!latestDetections.length) {
-
-        speak(
-            `I don't currently see any objects, ${
-                userName || ""
-            }.`
-        );
-
-        addLog(
-            "Answer: no objects."
-        );
-
-        return;
-
-    }
-
-
-    // --------------------------------------------------------
-    // WHAT DO YOU SEE?
-    // --------------------------------------------------------
-
-    if (
-        q.includes("what") ||
-        q.includes("see") ||
-        q.includes("around") ||
-        q.includes("describe")
-    ) {
-
-        const counts = {};
-
-
-        latestDetections.forEach(
-            det => {
-
-                counts[det.class] =
-                    (
-                        counts[det.class] ||
-                        0
-                    ) + 1;
-
-            }
-        );
-
-
-        const description =
-            Object.entries(
-                counts
-            )
-            .map(
-                ([name, count]) =>
-                    `${count} ${name}`
-            )
-            .join(", ");
-
-
-        /*
-         * Describe ALL current detections.
-         */
-
-        const detailed =
-            latestDetections
-                .map(
-                    det =>
-                        `${det.class} is ` +
-                        `${det.position}, ` +
-                        `${det.distance}`
-                )
-                .join(". ");
-
-
-        speak(
-            `I currently see ${description}. ` +
-            detailed
-        );
-
-
-        addLog(
-            `Question: ${question} | ` +
-            `All detections: ${description}`
-        );
-
-
-        return;
-
-    }
-
-
-    // --------------------------------------------------------
-    // HOW MANY?
-    // --------------------------------------------------------
-
-    if (
-        q.includes("how many") ||
-        q.includes("number")
-    ) {
-
-        const counts = {};
-
-
-        latestDetections.forEach(
-            det => {
-
-                counts[det.class] =
-                    (
-                        counts[det.class] ||
-                        0
-                    ) + 1;
-
-            }
-        );
-
-
-        const answer =
-            Object.entries(
-                counts
-            )
-            .map(
-                ([name, count]) =>
-                    `${count} ${name}`
-            )
-            .join(", ");
-
-
-        speak(
-            `I detect ${answer}.`
-        );
-
-
-        addLog(
-            `Question: ${question} | ${answer}`
-        );
-
-
-        return;
-
-    }
-
-
-    // --------------------------------------------------------
-    // WHERE?
-    // --------------------------------------------------------
-
-    for (
-        const det
-        of latestDetections
-    ) {
-
-        if (
-            q.includes(
-                det.class.toLowerCase()
-            )
-        ) {
-
-            speak(
-                `The ${det.class} is ` +
-                `${det.position}, ` +
-                `${det.distance}. ` +
-                `Confidence ${det.confidence_percent} percent.`
-            );
-
-
-            addLog(
-                `Question: ${question} | ` +
-                `${det.class}: ` +
-                `${det.position}`
-            );
-
-
-            return;
-
-        }
-
-    }
-
-
-    speak(
-        `I can see ${
-            latestDetections.length
-        } objects. ` +
-        `You can ask me about a specific object.`
-    );
-
+function describeScene(){
+  if(!latestDetections.length){speak("I do not currently see any detected objects.");return}
+  const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+  const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+  speak(`I currently see ${summary}.`);
 }
 
-
-// ============================================================
-// VOICE TOGGLE
-// ============================================================
-
-function toggleVoice() {
-
-    voiceEnabled =
-        !voiceEnabled;
-
-
-    const button =
-        document.getElementById(
-            "voiceButton"
-        );
-
-
-    if (!voiceEnabled) {
-
-        stopVoiceImmediately();
-
-        button.textContent =
-            "🔇 Voice OFF";
-
-        addLog(
-            "Voice announcements disabled."
-        );
-
-    } else {
-
-        button.textContent =
-            "🔊 Voice ON";
-
-        addLog(
-            "Voice announcements enabled."
-        );
-
-        if (!listening) {
-
-            speak(
-                `Voice announcements enabled.`
-            );
-
-        }
-
-    }
-
+async function resetSession(){
+  await fetch("/reset-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
+  latestDetections=[];drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
 }
 
-
-// ============================================================
-// USER
-// ============================================================
-
-function welcomeUser() {
-
-    let storedName =
-        localStorage.getItem(
-            "vaishu_user_name"
-        );
-
-
-    if (storedName) {
-
-        userName =
-            storedName;
-
-        loadEnvironment();
-
-        return;
-
-    }
-
-
-    setTimeout(
-        () => {
-
-            const name =
-                prompt(
-                    "Hello, I'm Vaishu. May I know your name?"
-                );
-
-
-            if (
-                name &&
-                name.trim()
-            ) {
-
-                userName =
-                    name.trim();
-
-                localStorage.setItem(
-                    "vaishu_user_name",
-                    userName
-                );
-
-                loadEnvironment();
-
-            }
-
-        },
-        700
-    );
-
+async function refreshPanels(){
+  try{
+    const env=await (await fetch(`/environment?user=${encodeURIComponent(userName)}`)).json();
+    updateStats(env);renderMemory(env.known_objects||[],env.learned_labels||[]);
+    const logs=await (await fetch(`/logs?user=${encodeURIComponent(userName)}`)).json();
+    renderLogs(logs.logs||[]);
+    const examples=await (await fetch(`/training-examples?user=${encodeURIComponent(userName)}`)).json();
+    renderTraining(examples.examples||[]);
+  }catch(err){log("Could not refresh memory panels.")}
 }
 
-
-// ============================================================
-// LOAD MEMORY
-// ============================================================
-
-async function loadEnvironment() {
-
-    try {
-
-        const response =
-            await fetch(
-                `/environment?user=${
-                    encodeURIComponent(
-                        userName || "Guest"
-                    )
-                }`
-            );
-
-        const data =
-            await response.json();
-
-
-        if (data.success) {
-
-            document.getElementById(
-                "totalLearned"
-            ).textContent =
-                data.learned_count || 0;
-
-
-            addLog(
-                `🧠 Loaded ${
-                    data.learned_count || 0
-                } learned memories.`
-            );
-
-        }
-
-    } catch (error) {
-
-        addLog(
-            "Could not load memory."
-        );
-
-    }
-
+function renderMemory(objects,labels){
+  const root=document.getElementById("memoryList");
+  const all=[...objects.map(o=>({title:o.object_name,sub:`${o.color} • ${o.position} • ${o.distance}`,obs:o.observations})),
+             ...labels.map(l=>({title:l.learned_label,sub:`learned from ${l.original_class} • ${l.color}`,obs:l.observations,id:l.id}))];
+  root.innerHTML=all.length?all.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.title)}</b><span>${x.obs||1}×</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join(""):`<div class="muted">No saved memories yet.</div>`;
 }
 
-
-// ============================================================
-// HTML SAFETY
-// ============================================================
-
-function escapeHtml(text) {
-
-    const div =
-        document.createElement(
-            "div"
-        );
-
-    div.textContent =
-        text;
-
-    return div.innerHTML;
-
+function renderLogs(items){
+  const root=document.getElementById("logsList");
+  root.innerHTML=items.length?items.slice(0,100).map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.object_name)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.created_at)} • ${escapeHtml(x.event_type)} • ${escapeHtml(x.position)}</div></div>`).join(""):`<div class="muted">No logs yet.</div>`;
 }
 
-
-// ============================================================
-// INITIALIZATION
-// ============================================================
-
-window.addEventListener(
-    "load",
-    async function() {
-
-        await loadCameras();
-
-        welcomeUser();
-
-        addLog(
-            "Vaishu initialized."
-        );
-
-    }
-);
-
-
-if (
-    navigator.mediaDevices
-) {
-
-    navigator.mediaDevices
-        .addEventListener(
-            "devicechange",
-            loadCameras
-        );
-
+function renderTraining(items){
+  const root=document.getElementById("trainingList");
+  root.innerHTML=items.length?items.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.learned_label)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.original_class)} • ${escapeHtml(x.created_at)}</div></div>`).join(""):`<div class="muted">No training examples yet.</div>`;
 }
 
+function exportLogs(type){
+  window.location.href=`/download-logs/${type}?user=${encodeURIComponent(userName)}`;
+}
+async function exportPDF(){
+  const r=await fetch("/download-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
+  if(!r.ok){toast("PDF export requires reportlab.");return}
+  const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="vaishu_detection_report.pdf";a.click();URL.revokeObjectURL(url);
+}
+
+async function trainModel(){
+  const epochs=Math.max(1,Math.min(100,parseInt(document.getElementById("epochs").value||20)));
+  const btn=document.getElementById("trainBtn");btn.disabled=true;
+  const r=await fetch("/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName,epochs})});
+  const data=await r.json();
+  if(!data.success){toast(data.error||"Training could not start.");btn.disabled=false;return}
+  toast("Training started.");pollTraining();
+}
+
+async function pollTraining(){
+  const r=await fetch("/training-status");const data=await r.json();
+  document.getElementById("trainingStatus").textContent=data.running?"Training…":"Idle";
+  document.getElementById("trainProgress").style.width=data.running?"65%":"100%";
+  if(data.message) log(`⚙️ ${data.message}`);
+  if(data.running){setTimeout(pollTraining,2500)}
+  else{document.getElementById("trainBtn").disabled=false;document.getElementById("trainProgress").style.width="0";if(data.error)toast(data.error)}
+}
+
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(x=>x.classList.remove("active"));
+    btn.classList.add("active");document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+  });
+});
+
+document.getElementById("labelInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitLearn()});
+document.getElementById("questionInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitQuestion()});
+
+window.addEventListener("load",async()=>{
+  log("✨ Vaishu initialized.");
+  await startSession();
+  setStatus("Ready — start the camera.");
+});
 </script>
-
 </body>
-
 </html>
