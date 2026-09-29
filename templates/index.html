@@ -1,567 +1,1745 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vaishu AI Vision Assistant</title>
-  <style>
-    :root{
-      --bg:#07111f; --panel:#0d1a2b; --panel2:#101f33; --line:#20334b;
-      --text:#e8f0fb; --muted:#91a4bd; --accent:#55d6be; --accent2:#63a4ff;
-      --danger:#ff6b7a; --warn:#ffc857; --shadow:0 20px 60px rgba(0,0,0,.32);
-    }
-    *{box-sizing:border-box}
-    body{margin:0;background:radial-gradient(circle at 10% 0%,#102640 0,#07111f 40%,#050b14 100%);
-      color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-    button,input,select{font:inherit}
-    button{cursor:pointer}
-    .app{max-width:1500px;margin:auto;padding:22px}
-    header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
-    .brand{display:flex;align-items:center;gap:13px}
-    .logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
-      background:linear-gradient(135deg,var(--accent),var(--accent2));color:#03121b;font-weight:900;font-size:22px}
-    h1{font-size:21px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}
-    .status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
-    .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
-    .grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.55fr);gap:18px}
-    .panel{background:linear-gradient(180deg,rgba(16,31,51,.94),rgba(10,22,37,.94));
-      border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
-    .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
-    .panel-title{font-weight:750}.panel-meta{font-size:12px;color:var(--muted)}
-    .camera-wrap{position:relative;background:#02060b;aspect-ratio:16/10;overflow:hidden}
-    video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(1)}
-    canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
-    .camera-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted)}
-    .camera-empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:7px}
-    .live-badge{position:absolute;top:14px;left:14px;padding:6px 9px;border-radius:99px;background:rgba(0,0,0,.55);
-      backdrop-filter:blur(8px);font-size:11px;font-weight:700;letter-spacing:.06em}
-    .controls{display:flex;flex-wrap:wrap;gap:9px;padding:14px;border-top:1px solid var(--line)}
-    .btn{border:1px solid var(--line);background:#13243a;color:var(--text);padding:10px 13px;border-radius:11px;font-weight:650}
-    .btn:hover{border-color:#3a587b;background:#172b45}
-    .btn.primary{background:linear-gradient(135deg,#1c9f91,#357ee6);border:0}
-    .btn.danger{color:#ffdce0;border-color:#6c2934;background:#2a1118}
-    .btn.ghost{background:transparent}.btn:disabled{opacity:.45;cursor:not-allowed}
-    .side{display:flex;flex-direction:column;gap:18px}
-    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px}
-    .stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:13px}
-    .stat b{display:block;font-size:24px}.stat span{font-size:11px;color:var(--muted)}
-    .feed{max-height:380px;overflow:auto;padding:10px 14px}
-    .feed-item{padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
-    .feed-item:last-child{border-bottom:0}.feed-time{font-size:10px;color:#66809e}.feed-main{font-size:13px;margin-top:3px}
-    .drawer{margin-top:18px}.tabs{display:flex;gap:5px;padding:10px;border-bottom:1px solid var(--line)}
-    .tab{border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px}.tab.active{background:#172b45;color:var(--text)}
-    .tab-content{display:none;padding:16px}.tab-content.active{display:block}
-    .list{display:grid;gap:9px}.card{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.025)}
-    .card-row{display:flex;justify-content:space-between;gap:12px}.muted{color:var(--muted);font-size:12px}
-    .modal{position:fixed;inset:0;background:rgba(1,5,10,.75);backdrop-filter:blur(7px);display:none;place-items:center;padding:20px;z-index:50}
-    .modal.open{display:grid}.modal-card{width:min(460px,100%);background:#0c1929;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
-    .modal h2{margin:0 0 6px}.modal p{color:var(--muted);font-size:13px}.input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#07111f;color:var(--text);outline:none}
-    .input:focus{border-color:var(--accent2)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
-    .toast{position:fixed;right:22px;bottom:22px;background:#102238;border:1px solid var(--line);padding:12px 15px;border-radius:12px;
-      box-shadow:var(--shadow);display:none;z-index:80}.toast.show{display:block}
-    .progress{height:7px;background:#06101c;border-radius:99px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
-    .shortcut{font-size:11px;color:var(--muted);padding:0 14px 14px}
-    @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}}
-    @media(max-width:600px){.app{padding:10px}header{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}.controls .btn{flex:1}}
-  </style>
-</head>
-<body>
-<div class="app">
-  <header>
-    <div class="brand">
-      <div class="logo">V</div>
-      <div><h1>Vaishu AI</h1><div class="sub">Vision • Memory • Learning Assistant</div></div>
-    </div>
-    <div class="status"><i class="dot"></i><span id="status">Starting camera…</span></div>
-  </header>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Vaishu – Vision Assistant</title>
+<style>{% raw %}
+:root {
+    --bg: #0b0f14; --surface: #141a22; --surface-2: #1c232d; --border: #2c3542;
+    --text: #f2f5f8; --muted: #a9b4c2; --accent: #4da3ff; --accent-ink: #04111f;
+    --new: #3ddc97; --known: #56b4e9; --uncertain: #ffd166; --alert: #ff5c5c;
+    --focus: #ffd166; --cap-size: 30px; --radius: 14px;
+}
+body.hc {
+    --bg: #000; --surface: #000; --surface-2: #111; --border: #fff; --text: #fff;
+    --muted: #fff; --accent: #ffea00; --accent-ink: #000; --focus: #00e5ff;
+}
+body[data-cap="m"]  { --cap-size: 22px; }
+body[data-cap="l"]  { --cap-size: 30px; }
+body[data-cap="xl"] { --cap-size: 40px; }
+body[data-cap="xxl"]{ --cap-size: 54px; }
 
-  <main class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div><div class="panel-title">Live Vision</div><div class="panel-meta" id="modelInfo">Model loading on first scan</div></div>
-        <div class="panel-meta" id="fps">—</div>
-      </div>
-      <div class="camera-wrap" id="cameraWrap">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="overlay"></canvas>
-        <div class="camera-empty" id="empty">
-          <div><strong>Camera is waiting</strong><span>Allow camera access to start Vaishu.</span></div>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 17px; line-height: 1.45;
+    padding-bottom: calc(var(--cap-size) * 3.6 + 40px);
+}
+h1, h2, h3 { line-height: 1.2; }
+a { color: var(--accent); }
+.sr-only {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip { position: absolute; left: 12px; top: -60px; background: var(--accent); color: var(--accent-ink);
+        padding: 10px 14px; border-radius: 8px; z-index: 2000; font-weight: 700; }
+.skip:focus { top: 12px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* ---------- header ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+          padding: 14px 20px; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.brand { display: flex; gap: 12px; align-items: center; }
+.logo { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+        background: radial-gradient(circle at 35% 35%, #8fd0ff, #1f6fd1 60%, #0b2a52); font-size: 20px; }
+.brand h1 { margin: 0; font-size: 24px; }
+.brand p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip { background: var(--surface-2); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; font-size: 14px; }
+
+/* ---------- buttons / inputs ---------- */
+.btn {
+    min-height: 48px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.btn:hover { filter: brightness(1.15); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.danger { background: #b3261e; color: #fff; border-color: transparent; }
+.btn.big { min-height: 60px; font-size: 18px; flex: 1 1 150px; }
+.btn[aria-pressed="true"] { background: #ffb020; color: #1a1000; border-color: transparent; }
+.btn.live { background: #0d6efd; color: #fff; box-shadow: 0 0 0 4px rgba(13,110,253,.35); }
+.btn kbd { font-size: 12px; opacity: .75; margin-left: 6px; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+input[type=text], input:not([type]), select {
+    min-height: 48px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font: inherit; width: 100%;
+}
+input[type=range] { width: 100%; accent-color: var(--accent); }
+input[type=checkbox], input[type=radio] { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 18px; padding: 18px; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+.stage, .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.status { font-size: 20px; font-weight: 700; padding: 14px 16px; border-radius: 12px; background: var(--surface-2);
+          border-left: 6px solid var(--muted); margin-bottom: 14px; }
+.status.watching { border-left-color: var(--new); }
+.status.listening { border-left-color: var(--accent); }
+.status.paused { border-left-color: var(--uncertain); }
+.status.error { border-left-color: var(--alert); }
+
+.camera { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 16 / 9; }
+.camera video, .camera canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.camera canvas { cursor: pointer; }
+.camera.mirrored video { transform: scaleX(-1); }
+.camera-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 20px; text-align: center; padding: 20px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.ask { display: flex; gap: 10px; margin-top: 12px; }
+.ask input { flex: 1; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.row label { color: var(--muted); }
+.row select { width: auto; flex: 1; min-width: 180px; }
+
+/* ---------- side cards ---------- */
+.card h2 { font-size: 18px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.badge { background: var(--surface-2); border: 1px solid var(--border); padding: 2px 10px; border-radius: 999px; font-size: 14px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+.stat b { display: block; font-size: 26px; color: var(--accent); }
+.stat span { font-size: 13px; color: var(--muted); }
+
+.obj-list { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; }
+.obj-list li + li { margin-top: 8px; }
+.obj {
+    width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px;
+    padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-left: 6px solid var(--known); font: inherit; cursor: pointer;
+}
+.obj.new { border-left-color: var(--new); }
+.obj.uncertain, .obj.stabilizing { border-left-color: var(--uncertain); border-left-style: dashed; }
+.obj.alert { border-left-color: var(--alert); }
+.obj-name { font-weight: 700; font-size: 17px; }
+.obj-tag { font-size: 12px; font-weight: 700; text-transform: uppercase; align-self: center; }
+.obj-meta { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+.obj.new .obj-tag { color: var(--new); }
+.obj.known .obj-tag { color: var(--known); }
+.obj.uncertain .obj-tag, .obj.stabilizing .obj-tag { color: var(--uncertain); }
+.obj.alert .obj-tag { color: var(--alert); }
+.empty { color: var(--muted); margin: 0; }
+
+.transcript { list-style: none; margin: 0; padding: 10px; max-height: 260px; overflow-y: auto;
+              background: #06080b; border-radius: 10px; font-size: 15px; }
+body.hc .transcript { background: #000; border: 1px solid #fff; }
+.transcript li { padding: 6px 0; border-bottom: 1px solid #1d232c; }
+.transcript time { color: var(--muted); font-size: 12px; margin-right: 6px; }
+.who { font-weight: 700; margin-right: 4px; }
+.who.vaishu { color: var(--accent); }
+.who.you { color: var(--new); }
+.who.info { color: var(--muted); }
+.who.alert { color: var(--alert); }
+
+details.card summary { cursor: pointer; font-weight: 700; font-size: 18px; min-height: 32px; }
+.label-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.label-row .btn { min-height: 40px; padding: 6px 12px; }
+.muted { color: var(--muted); }
+.legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.swatch { display: inline-block; width: 28px; height: 0; border-top: 5px solid; vertical-align: middle; margin-right: 8px; }
+
+/* ---------- captions ---------- */
+.captions {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(1100px, calc(100% - 24px));
+    background: rgba(0,0,0,.9); border: 2px solid #3a4452; border-radius: 16px; padding: 14px 20px;
+    z-index: 900; font-size: var(--cap-size); line-height: 1.3; min-height: calc(var(--cap-size) * 1.3 + 32px);
+    max-height: calc(var(--cap-size) * 3.9 + 32px); overflow: hidden;
+}
+body.hc .captions { background: #000; border-color: #fff; }
+.captions.stale { opacity: .6; }
+.cap-speaker { font-weight: 800; margin-right: 10px; color: var(--accent); }
+.cap-speaker.you { color: var(--new); }
+.cap-speaker.alert { color: var(--alert); }
+.cap-spoken { color: #fff; }
+.cap-pending { color: #c5cfdb; }
+body.hc .cap-pending { color: #fff; text-decoration: underline dotted; }
+
+/* ---------- visual alert flash (single, no strobe) ---------- */
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 950; border: 0 solid transparent; }
+#flash.new { animation: flashIn 0.7s ease-out; border-color: var(--new); }
+#flash.alert { animation: flashIn 1.1s ease-out; border-color: var(--alert); background: rgba(255,60,60,.12); }
+@keyframes flashIn { 0% { border-width: 14px; } 100% { border-width: 0; background: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+    #flash.new, #flash.alert { animation: none; border-width: 10px; }
+    * { transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- dialogs ---------- */
+dialog {
+    width: min(560px, calc(100% - 24px)); max-height: calc(100% - 40px); overflow: auto;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+}
+dialog::backdrop { background: rgba(0,0,0,.75); }
+dialog h2 { margin-top: 0; }
+.field { margin: 14px 0; }
+.field > label, .field > legend { display: block; font-weight: 700; margin-bottom: 6px; }
+fieldset.field { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+.check { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
+.hint { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+.error { color: #ff8a80; font-weight: 700; min-height: 1.2em; }
+.dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.keys { width: 100%; border-collapse: collapse; }
+.keys td { padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.keys kbd { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-family: inherit; }
+{% endraw %}</style>
+</head>
+<body data-cap="l">
+
+<a class="skip" href="#controls">Skip to controls</a>
+<div id="flash" aria-hidden="true"></div>
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="srAlert" class="sr-only" role="alert" aria-atomic="true"></div>
+
+<header class="topbar">
+    <div class="brand">
+        <div class="logo" aria-hidden="true">👁</div>
+        <div>
+            <h1>Vaishu</h1>
+            <p>Vision assistant that speaks and captions what the camera sees</p>
         </div>
-        <div class="live-badge" id="liveBadge">STANDBY</div>
-      </div>
-      <div class="controls">
-        <button class="btn primary" id="cameraBtn" onclick="toggleCamera()">Start Camera</button>
-        <button class="btn" id="scanBtn" onclick="toggleScanning()" disabled>Start Scanning</button>
-        <button class="btn" onclick="toggleVoice()" id="voiceBtn">🔊 Voice On</button>
-        <button class="btn" onclick="startListening()" id="askBtn">🎤 Ask Vaishu</button>
-        <button class="btn ghost" onclick="describeScene()">Describe Scene</button>
-        <button class="btn ghost" onclick="resetSession()">Reset Session</button>
-      </div>
-      <div class="shortcut">Tip: click a yellow/unknown detection box to teach Vaishu its name.</div>
+    </div>
+    <div class="top-actions">
+        <span id="profileChip" class="chip" hidden></span>
+        <button id="helpBtn" class="btn" type="button" aria-keyshortcuts="h">Help</button>
+        <button id="settingsBtn" class="btn" type="button" aria-keyshortcuts=",">Settings</button>
+    </div>
+</header>
+
+<main class="layout">
+    <section class="stage" aria-labelledby="stageTitle">
+        <h2 id="stageTitle" class="sr-only">Camera and controls</h2>
+        <div id="status" class="status" role="status">Starting up…</div>
+
+        <div id="camera" class="camera">
+            <video id="video" autoplay playsinline muted aria-hidden="true"></video>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+            <div id="cameraEmpty" class="camera-empty">Camera is off. Press Start camera or the S key.</div>
+        </div>
+
+        <div id="controls" class="controls" tabindex="-1">
+            <button id="cameraBtn" class="btn primary big" type="button" aria-keyshortcuts="s">Start camera<kbd aria-hidden="true">S</kbd></button>
+            <button id="describeBtn" class="btn big" type="button" aria-keyshortcuts="d">Describe<kbd aria-hidden="true">D</kbd></button>
+            <button id="micBtn" class="btn big" type="button" aria-keyshortcuts="a">Ask by voice<kbd aria-hidden="true">A</kbd></button>
+            <button id="pauseBtn" class="btn big" type="button" aria-pressed="false" aria-keyshortcuts="p">Pause<kbd aria-hidden="true">P</kbd></button>
+            <button id="repeatBtn" class="btn" type="button" aria-keyshortcuts="r">Repeat<kbd aria-hidden="true">R</kbd></button>
+            <button id="closestBtn" class="btn" type="button" aria-keyshortcuts="c">What's closest<kbd aria-hidden="true">C</kbd></button>
+            <button id="muteBtn" class="btn" type="button" aria-pressed="false" aria-keyshortcuts="v">Mute voice<kbd aria-hidden="true">V</kbd></button>
+            <button id="hushBtn" class="btn" type="button" aria-keyshortcuts="Escape">Stop talking<kbd aria-hidden="true">Esc</kbd></button>
+        </div>
+
+        <form id="askForm" class="ask" autocomplete="off">
+            <label for="question" class="sr-only">Type a question for Vaishu</label>
+            <input id="question" type="text" maxlength="300" placeholder="Type a question, e.g. where is my cup?">
+            <button class="btn primary" type="submit">Ask</button>
+        </form>
+
+        <div class="row">
+            <label for="cameraSelect">Camera</label>
+            <select id="cameraSelect"></select>
+        </div>
     </section>
 
-    <aside class="side">
-      <section class="panel">
-        <div class="panel-head"><div class="panel-title">Session</div><div class="panel-meta" id="userLabel">Guest</div></div>
-        <div class="stats">
-          <div class="stat"><b id="statObjects">0</b><span>Known objects</span></div>
-          <div class="stat"><b id="statLearned">0</b><span>Learned labels</span></div>
-          <div class="stat"><b id="statExamples">0</b><span>Training examples</span></div>
-          <div class="stat"><b id="statNew">0</b><span>New this session</span></div>
-        </div>
-      </section>
+    <aside class="side" aria-label="Details">
+        <section class="card" aria-labelledby="statsTitle">
+            <h2 id="statsTitle">Overview</h2>
+            <div class="stats">
+                <div class="stat"><b id="statInView">0</b><span>In view now</span></div>
+                <div class="stat"><b id="statNew">0</b><span>New this session</span></div>
+                <div class="stat"><b id="statLearned">0</b><span>Objects you taught</span></div>
+                <div class="stat"><b id="statPhotos">0</b><span>Training photos</span></div>
+            </div>
+        </section>
 
-      <section class="panel">
-        <div class="panel-head"><div class="panel-title">Activity</div><div class="panel-meta" id="lastInference">—</div></div>
-        <div class="feed" id="feed"></div>
-      </section>
+        <section class="card" aria-labelledby="inViewTitle">
+            <h2 id="inViewTitle">In view <span class="badge" id="inViewBadge">0</span></h2>
+            <p class="hint" style="margin-top:0">Select an object to name it or teach Vaishu.</p>
+            <ul id="objectList" class="obj-list"><li><p class="empty">Nothing yet.</p></li></ul>
+        </section>
 
-      <section class="panel">
-        <div class="panel-head"><div class="panel-title">Custom Training</div><div class="panel-meta" id="trainingStatus">Idle</div></div>
-        <div style="padding:14px">
-          <div class="muted">Manual labels become training examples. More varied examples produce a better custom detector.</div>
-          <div class="progress"><i id="trainProgress"></i></div>
-          <div style="display:flex;gap:8px;margin-top:12px">
-            <input class="input" id="epochs" type="number" min="1" max="100" value="20" style="max-width:120px">
-            <button class="btn primary" onclick="trainModel()" id="trainBtn">Train Model</button>
-          </div>
-        </div>
-      </section>
+        <section class="card" aria-labelledby="transcriptTitle">
+            <h2 id="transcriptTitle">Transcript
+                <button id="saveTranscriptBtn" class="btn" type="button" style="min-height:36px;padding:4px 10px;font-size:14px">Save</button>
+            </h2>
+            <ol id="transcript" class="transcript" aria-label="Conversation and announcements, newest first"></ol>
+        </section>
+
+        <details class="card" id="labelsCard">
+            <summary>Objects you taught Vaishu</summary>
+            <div id="labelList"><p class="empty">None yet.</p></div>
+        </details>
+
+        <details class="card">
+            <summary>Logs and training</summary>
+            <p class="muted">Download the detection log:</p>
+            <div class="controls" style="margin-top:6px">
+                <a class="btn" href="/api/logs/export/csv" download>CSV</a>
+                <a class="btn" href="/api/logs/export/json" download>JSON</a>
+                <a class="btn" href="/api/logs/export/txt" download>Text</a>
+                <a class="btn" href="/api/logs/export/pdf" download>PDF</a>
+            </div>
+            <p class="muted">Train a custom model from the photos you saved while teaching (needs 10 or more).</p>
+            <div class="controls" style="margin-top:6px">
+                <button id="trainBtn" class="btn" type="button">Start training</button>
+                <button id="reannounceBtn" class="btn" type="button">Announce everything again</button>
+            </div>
+            <p id="trainStatus" class="hint" role="status"></p>
+        </details>
     </aside>
-  </main>
+</main>
 
-  <section class="panel drawer">
-    <div class="tabs">
-      <button class="tab active" data-tab="detections">Current detections</button>
-      <button class="tab" data-tab="memory">Memory</button>
-      <button class="tab" data-tab="logs">Logs</button>
-      <button class="tab" data-tab="training">Training examples</button>
-      <div style="flex:1"></div>
-      <button class="btn" onclick="exportLogs('csv')">CSV</button>
-      <button class="btn" onclick="exportLogs('json')">JSON</button>
-      <button class="btn" onclick="exportLogs('txt')">TXT</button>
-      <button class="btn" onclick="exportPDF()">PDF</button>
-    </div>
-    <div class="tab-content active" id="tab-detections"><div class="list" id="detectionsList"></div></div>
-    <div class="tab-content" id="tab-memory"><div class="list" id="memoryList"></div></div>
-    <div class="tab-content" id="tab-logs"><div class="list" id="logsList"></div></div>
-    <div class="tab-content" id="tab-training"><div class="list" id="trainingList"></div></div>
-  </section>
+<div id="captions" class="captions" aria-hidden="true">
+    <span id="capSpeaker" class="cap-speaker">Vaishu</span><span id="capSpoken" class="cap-spoken"></span><span id="capPending" class="cap-pending"></span>
 </div>
 
-<div class="modal" id="learnModal">
-  <div class="modal-card">
-    <h2>Teach Vaishu</h2>
-    <p id="learnHint">Give this object a name. Vaishu will remember the label and save a training example from the current camera frame.</p>
-    <input class="input" id="labelInput" maxlength="100" placeholder="Example: my water bottle">
-    <div class="modal-actions">
-      <button class="btn" onclick="closeLearn()">Cancel</button>
-      <button class="btn primary" onclick="submitLearn()">Learn Object</button>
-    </div>
-  </div>
-</div>
+<!-- ============ NAME DIALOG ============ -->
+<dialog id="nameDialog" aria-labelledby="nameTitle">
+    <form id="nameForm">
+        <h2 id="nameTitle">Hello, I'm Vaishu</h2>
+        <p>I describe what your camera sees out loud and in captions. What should I call you?</p>
+        <div class="field">
+            <label for="nameInput">Your name</label>
+            <input id="nameInput" type="text" maxlength="40" autocomplete="given-name" required>
+        </div>
+        <p id="nameError" class="error" role="alert"></p>
+        <div class="dialog-actions">
+            <button id="guestBtn" class="btn" type="button">Continue as guest</button>
+            <button class="btn primary" type="submit">Continue</button>
+        </div>
+    </form>
+</dialog>
 
-<div class="modal" id="askModal">
-  <div class="modal-card">
-    <h2>Ask Vaishu</h2>
-    <p>Ask what Vaishu sees, how many objects are visible, or where a specific object is.</p>
-    <input class="input" id="questionInput" placeholder="What do you see?">
-    <div class="modal-actions">
-      <button class="btn" onclick="closeAsk()">Cancel</button>
-      <button class="btn primary" onclick="submitQuestion()">Ask</button>
-    </div>
-  </div>
-</div>
+<!-- ============ LEARN DIALOG ============ -->
+<dialog id="learnDialog" aria-labelledby="learnTitle">
+    <form id="learnForm">
+        <h2 id="learnTitle">Teach Vaishu</h2>
+        <p id="learnInfo" class="muted"></p>
+        <div class="field">
+            <label for="learnLabel">What should I call it?</label>
+            <div class="ask" style="margin-top:0">
+                <input id="learnLabel" type="text" maxlength="60" required aria-describedby="learnHint">
+                <button id="learnMicBtn" class="btn" type="button">Say it</button>
+            </div>
+            <p id="learnHint" class="hint">Start with "my" for your own things, for example "my blue mug". I'll recognise it by its look.</p>
+        </div>
+        <label class="check"><input id="learnPhoto" type="checkbox" checked> Save this photo for training (stays on this computer)</label>
+        <p id="learnError" class="error" role="alert"></p>
+        <div class="dialog-actions">
+            <button id="learnCancel" class="btn" type="button">Cancel</button>
+            <button class="btn primary" type="submit">Learn it</button>
+        </div>
+    </form>
+</dialog>
 
-<div class="toast" id="toast"></div>
+<!-- ============ SETTINGS DIALOG ============ -->
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form id="settingsForm">
+        <h2 id="settingsTitle">Settings</h2>
 
-<script>
-const video = document.getElementById("video");
-const overlay = document.getElementById("overlay");
-const ctx = overlay.getContext("2d");
-const empty = document.getElementById("empty");
+        <fieldset class="field">
+            <legend>How should I talk?</legend>
+            <label class="check"><input type="radio" name="outputMode" value="voice"> Use Vaishu's voice (captions shown too)</label>
+            <label class="check"><input type="radio" name="outputMode" value="screenreader"> Send everything to my screen reader instead</label>
+        </fieldset>
 
-let stream = null;
-let detecting = false;
-let timer = null;
-let busy = false;
-let voiceEnabled = true;
-let recognition = null;
-let latestDetections = [];
-let pendingTrack = null;
-let userName = localStorage.getItem("vaishu_user_name") || "";
-let lastDetectionAt = 0;
+        <div class="field">
+            <label for="voiceSelect">Voice</label>
+            <select id="voiceSelect" name="voiceURI"></select>
+        </div>
+        <div class="field">
+            <label for="rateInput">Speaking speed <span id="rateValue"></span></label>
+            <input id="rateInput" name="rate" type="range" min="0.6" max="1.8" step="0.1">
+        </div>
+        <div class="field">
+            <label for="pitchInput">Pitch <span id="pitchValue"></span></label>
+            <input id="pitchInput" name="pitch" type="range" min="0.5" max="1.5" step="0.1">
+        </div>
+        <div class="field">
+            <label for="volumeInput">Volume <span id="volumeValue"></span></label>
+            <input id="volumeInput" name="volume" type="range" min="0.1" max="1" step="0.1">
+        </div>
+        <button id="testVoiceBtn" class="btn" type="button">Test voice</button>
 
-const colors = {
-  new: "#55d6be",
-  already_detected: "#63a4ff",
-  needs_label: "#ffc857",
-  stabilizing: "#91a4bd"
+        <div class="field">
+            <label for="announceSelect">Announce new objects</label>
+            <select id="announceSelect" name="announce">
+                <option value="all">Speak and caption</option>
+                <option value="captions">Captions only (silent)</option>
+                <option value="alerts">Only safety alerts</option>
+                <option value="off">Off</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="verbositySelect">Detail</label>
+            <select id="verbositySelect" name="verbosity">
+                <option value="brief">Brief: name, direction, distance</option>
+                <option value="detailed">Detailed: also colour</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="unitsSelect">Distances in</label>
+            <select id="unitsSelect" name="units">
+                <option value="steps">Steps</option>
+                <option value="feet">Feet</option>
+                <option value="meters">Meters</option>
+            </select>
+        </div>
+
+        <fieldset class="field">
+            <legend>Alerts and feedback</legend>
+            <label class="check"><input type="checkbox" name="alerts"> Safety alerts (vehicles, obstacles ahead)</label>
+            <label class="check"><input type="checkbox" name="cues"> Directional sound cues (left/right ear)</label>
+            <label class="check"><input type="checkbox" name="vibrate"> Vibration (phones)</label>
+            <label class="check"><input type="checkbox" name="flash"> Screen flash for new objects and alerts</label>
+            <label class="check"><input type="checkbox" name="handsFree"> Hands-free: keep listening after each answer</label>
+        </fieldset>
+
+        <fieldset class="field">
+            <legend>Captions and display</legend>
+            <label class="check"><input type="checkbox" name="captions"> Show captions</label>
+            <label for="capSizeSelect">Caption size</label>
+            <select id="capSizeSelect" name="captionSize">
+                <option value="m">Medium</option>
+                <option value="l">Large</option>
+                <option value="xl">Extra large</option>
+                <option value="xxl">Huge</option>
+            </select>
+            <label class="check"><input type="checkbox" name="contrast"> High contrast</label>
+        </fieldset>
+
+        <div class="field">
+            <label for="facingSelect">Preferred camera</label>
+            <select id="facingSelect" name="facing">
+                <option value="environment">Back camera (point it at the world)</option>
+                <option value="user">Front camera / webcam</option>
+            </select>
+        </div>
+
+        <fieldset class="field">
+            <legend>Profile and privacy</legend>
+            <div class="controls" style="margin-top:0">
+                <button id="renameBtn" class="btn" type="button">Change my name</button>
+                <button id="forgetBtn" class="btn danger" type="button">Delete all my data</button>
+            </div>
+        </fieldset>
+
+        <div class="dialog-actions">
+            <button id="settingsDone" class="btn primary" type="button">Done</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- ============ HELP DIALOG ============ -->
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How to use Vaishu</h2>
+    <p>Point the camera at your surroundings. I announce each new object once, with its direction and distance, and warn you about vehicles and obstacles ahead. Everything I say also appears as captions and in the transcript.</p>
+    <h3>Keyboard shortcuts</h3>
+    <table class="keys">
+        <tr><td><kbd>S</kbd></td><td>Start or stop the camera</td></tr>
+        <tr><td><kbd>D</kbd> or <kbd>Space</kbd></td><td>Describe everything in view</td></tr>
+        <tr><td><kbd>A</kbd></td><td>Ask by voice</td></tr>
+        <tr><td><kbd>C</kbd></td><td>What's closest</td></tr>
+        <tr><td><kbd>R</kbd></td><td>Repeat the last thing I said</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Pause or resume detection</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Teach me the object straight ahead</td></tr>
+        <tr><td><kbd>V</kbd></td><td>Mute or unmute my voice</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Stop talking and stop listening</td></tr>
+        <tr><td><kbd>H</kbd></td><td>This help. <kbd>,</kbd> opens settings.</td></tr>
+    </table>
+    <h3>Things you can say</h3>
+    <p>"What do you see?", "Where is the chair?", "How many people?", "What's on my left?", "What colour is the bottle?", "Where did you last see my keys?", "Learn this", "Repeat", "Slower", "Louder", "Pause", "Stop".</p>
+    <h3>Box colours</h3>
+    <ul class="legend">
+        <li><span class="swatch" style="border-color:#3ddc97"></span>Green solid: just announced</li>
+        <li><span class="swatch" style="border-color:#56b4e9"></span>Blue: already announced</li>
+        <li><span class="swatch" style="border-color:#ffd166;border-top-style:dashed"></span>Yellow dashed: not sure yet, select it to name it</li>
+        <li><span class="swatch" style="border-color:#ff5c5c"></span>Red thick: safety alert</li>
+    </ul>
+    <div class="dialog-actions"><button id="helpClose" class="btn primary" type="button">Close</button></div>
+</dialog>
+
+<script nonce="{{ csp_nonce }}">{% raw %}
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+
+// ============================================================
+// API
+// ============================================================
+
+async function api(path, { method = "GET", json, form } = {}) {
+    const opts = { method, headers: { "X-Vaishu-Request": "1" }, credentials: "same-origin" };
+    if (json !== undefined) {
+        opts.headers["Content-Type"] = "application/json";
+        opts.body = JSON.stringify(json);
+    } else if (form) {
+        opts.body = form;
+    }
+    const res = await fetch(path, opts);
+    let data = null;
+    try { data = await res.json(); } catch (_) { data = null; }
+    if (!res.ok || !data || data.success === false) {
+        const err = new Error((data && data.error) || `Request failed (${res.status}).`);
+        err.status = res.status;
+        throw err;
+    }
+    return data;
+}
+
+// ============================================================
+// SETTINGS (per browser)
+// ============================================================
+
+const DEFAULTS = {
+    outputMode: "voice", voiceURI: "", rate: 1.0, pitch: 1.0, volume: 1.0,
+    announce: "all", verbosity: "brief", units: "steps",
+    alerts: true, cues: true, vibrate: true, flash: true, handsFree: false,
+    captions: true, captionSize: "l", contrast: false, facing: "environment", deviceId: ""
 };
 
-function toast(message){
-  const el = document.getElementById("toast");
-  el.textContent = message;
-  el.classList.add("show");
-  clearTimeout(window.__toast);
-  window.__toast = setTimeout(()=>el.classList.remove("show"), 2600);
+const store = {
+    get(key) { try { return localStorage.getItem(key); } catch (_) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* private mode */ } }
+};
+
+let settings = (() => {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(store.get("vaishu.settings") || "{}")); }
+    catch (_) { return Object.assign({}, DEFAULTS); }
+})();
+
+function saveSettings() {
+    store.set("vaishu.settings", JSON.stringify(settings));
+    applySettings();
 }
 
-function log(message){
-  const feed = document.getElementById("feed");
-  const row = document.createElement("div");
-  row.className = "feed-item";
-  row.innerHTML = `<div class="feed-time">${new Date().toLocaleTimeString()}</div><div class="feed-main">${escapeHtml(message)}</div>`;
-  feed.prepend(row);
-  while(feed.children.length > 60) feed.lastChild.remove();
+function applySettings() {
+    document.body.classList.toggle("hc", !!settings.contrast);
+    document.body.dataset.cap = settings.captionSize;
+    $("captions").hidden = !settings.captions;
+    $("muteBtn").setAttribute("aria-pressed", String(muted));
 }
 
-function escapeHtml(value){
-  const d = document.createElement("div");
-  d.textContent = value ?? "";
-  return d.innerHTML;
+// ============================================================
+// CAPTIONS + TRANSCRIPT
+// ============================================================
+
+let captionTimer = null;
+let lastSpoken = "";
+
+function showCaption(speaker, text, spokenUpTo, kind) {
+    const speakerEl = $("capSpeaker");
+    speakerEl.textContent = speaker + ":";
+    speakerEl.className = "cap-speaker " + (kind || "");
+    const cut = Math.max(0, Math.min(text.length, spokenUpTo == null ? text.length : spokenUpTo));
+    $("capSpoken").textContent = text.slice(0, cut);
+    $("capPending").textContent = text.slice(cut);
+    const box = $("captions");
+    box.classList.remove("stale");
+    clearTimeout(captionTimer);
+    captionTimer = setTimeout(() => box.classList.add("stale"), 9000);
 }
 
-function setStatus(text){
-  document.getElementById("status").textContent = text;
+function addTranscript(speaker, text, kind) {
+    const list = $("transcript");
+    const li = document.createElement("li");
+    const time = document.createElement("time");
+    const now = new Date();
+    time.dateTime = now.toISOString();
+    time.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const who = document.createElement("span");
+    who.className = "who " + (kind || speaker.toLowerCase());
+    who.textContent = speaker + ":";
+    li.append(time, who, document.createTextNode(" " + text));
+    list.prepend(li);
+    while (list.children.length > 250) list.lastElementChild.remove();
 }
 
-function speak(text){
-  if(!voiceEnabled || !("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = .98; u.pitch = 1;
-  speechSynthesis.speak(u);
+function announceToScreenReader(text, urgent) {
+    const el = urgent ? $("srAlert") : $("srLive");
+    el.textContent = "";
+    // Re-setting after a tick makes repeated identical messages get announced.
+    setTimeout(() => { el.textContent = text; }, 50);
 }
 
-async function startSession(){
-  if(!userName){
-    userName = prompt("Hello, I'm Vaishu. May I know your name?")?.trim() || "Guest";
-    localStorage.setItem("vaishu_user_name", userName);
-  }
-  document.getElementById("userLabel").textContent = userName;
-  const r = await fetch("/session", {
-    method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({name:userName, permanent:true})
-  });
-  const data = await r.json();
-  if(data.success) updateStats(data);
-  await refreshPanels();
+function setStatus(text, mode) {
+    const el = $("status");
+    el.textContent = text;
+    el.className = "status " + (mode || "");
 }
 
-function updateStats(data){
-  document.getElementById("statObjects").textContent = data.memory_count ?? data.known_objects ?? 0;
-  document.getElementById("statLearned").textContent = data.total_learned ?? data.learned_count ?? data.learned_labels ?? 0;
-  document.getElementById("statExamples").textContent = data.training_examples ?? 0;
-  document.getElementById("statNew").textContent = data.new_detections_count ?? 0;
-  if(data.inference_ms != null) document.getElementById("lastInference").textContent = `${data.inference_ms} ms`;
-  if(data.model) document.getElementById("modelInfo").textContent = data.model;
-}
+// ============================================================
+// SPEECH ENGINE: priority queue, chunking, word-by-word captions
+// ============================================================
 
-async function toggleCamera(){
-  if(stream){ stopCamera(); return; }
-  try{
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{width:{ideal:1280},height:{ideal:720},facingMode:"user"},
-      audio:false
-    });
-    video.srcObject = stream;
-    await video.play();
-    empty.style.display = "none";
-    document.getElementById("cameraBtn").textContent = "Stop Camera";
-    document.getElementById("scanBtn").disabled = false;
-    setStatus("Camera ready");
-    document.getElementById("liveBadge").textContent = "READY";
-    resizeCanvas();
-    log("📷 Camera started.");
-  }catch(err){
-    toast("Camera access was not granted.");
-    log(`Camera error: ${err.message}`);
-  }
-}
+const PRIORITY = { normal: 1, answer: 2, alert: 3 };
+let muted = store.get("vaishu.muted") === "1";
 
-function stopCamera(){
-  stopScanning();
-  stream.getTracks().forEach(t=>t.stop());
-  stream = null; video.srcObject = null;
-  document.getElementById("cameraBtn").textContent = "Start Camera";
-  document.getElementById("scanBtn").disabled = true;
-  empty.style.display = "grid";
-  document.getElementById("liveBadge").textContent = "STANDBY";
-  ctx.clearRect(0,0,overlay.width,overlay.height);
-  setStatus("Camera stopped");
-}
+const Speech = (() => {
+    const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+    let queue = [];
+    let current = null;
+    let voices = [];
+    let watchdog = null;
 
-function toggleScanning(){
-  detecting ? stopScanning() : startScanning();
-}
-
-function startScanning(){
-  if(!stream) return toast("Start the camera first.");
-  detecting = true;
-  document.getElementById("scanBtn").textContent = "Stop Scanning";
-  document.getElementById("liveBadge").textContent = "LIVE";
-  setStatus("Vaishu is watching");
-  log("👁️ Continuous scanning started.");
-  detectLoop();
-}
-
-function stopScanning(){
-  detecting = false;
-  if(timer) clearTimeout(timer);
-  timer = null;
-  document.getElementById("scanBtn").textContent = "Start Scanning";
-  document.getElementById("liveBadge").textContent = stream ? "READY" : "STANDBY";
-}
-
-function canvasFrame(){
-  const c = document.createElement("canvas");
-  c.width = video.videoWidth || 640;
-  c.height = video.videoHeight || 480;
-  c.getContext("2d").drawImage(video,0,0,c.width,c.height);
-  return c;
-}
-
-async function detectLoop(){
-  if(!detecting || busy || !stream) return;
-  busy = true;
-  try{
-    const frame = canvasFrame();
-    const blob = await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.78));
-    const fd = new FormData();
-    fd.append("frame",blob,"frame.jpg");
-    fd.append("user",userName || "Guest");
-    const response = await fetch("/detect",{method:"POST",body:fd});
-    const data = await response.json();
-    if(data.success){
-      latestDetections = data.detections || [];
-      updateStats(data);
-      drawDetections(latestDetections);
-      renderDetections(latestDetections);
-      setStatus(data.navigation || "Vaishu is watching");
-      if(data.new_detections?.length){
-        data.new_detections.forEach(x=>log(`✨ ${x.message}`));
-        speak(data.voice);
-      }
-      if(data.needs_label?.length) log("🏷️ An object needs a name. Click its box.");
-      lastDetectionAt = Date.now();
-    }else{
-      log(`Detection error: ${data.error}`);
+    function loadVoices() {
+        if (!synth) return;
+        voices = synth.getVoices();
+        populateVoiceSelect(voices);
     }
-  }catch(err){
-    log(`Connection error: ${err.message}`);
-  }finally{
-    busy = false;
-    if(detecting) timer = setTimeout(detectLoop, 220);
-  }
+    if (synth) {
+        loadVoices();
+        synth.onvoiceschanged = loadVoices;
+    }
+
+    function pickVoice() {
+        if (!voices.length) return null;
+        if (settings.voiceURI) {
+            const chosen = voices.find(v => v.voiceURI === settings.voiceURI);
+            if (chosen) return chosen;
+        }
+        const lang = (navigator.language || "en-US").toLowerCase();
+        const local = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2)));
+        const pool = local.length ? local : voices;
+        return pool.find(v => /natural|neural|premium|enhanced/i.test(v.name))
+            || pool.find(v => /google|samantha|aria|jenny|zira/i.test(v.name))
+            || pool.find(v => v.default) || pool[0];
+    }
+
+    function splitChunks(text) {
+        // Chrome cuts off utterances longer than ~15 s, so speak sentence by sentence.
+        const parts = text.match(/[^.!?;]+[.!?;]*\s*/g) || [text];
+        const chunks = [];
+        let buf = "";
+        for (const part of parts) {
+            if ((buf + part).length > 180 && buf) { chunks.push(buf); buf = ""; }
+            buf += part;
+        }
+        if (buf.trim()) chunks.push(buf);
+        return chunks;
+    }
+
+    function canUseVoice() {
+        return synth && !muted && settings.outputMode === "voice";
+    }
+
+    function say(text, opts = {}) {
+        text = String(text || "").trim();
+        if (!text) return;
+        const priority = opts.priority || "normal";
+        const kind = priority === "alert" ? "alert" : "vaishu";
+        lastSpoken = text;
+        addTranscript("Vaishu", text, kind);
+
+        if (opts.silent || !canUseVoice()) {
+            showCaption("Vaishu", text, null, kind);
+            if (settings.outputMode === "screenreader" && !opts.silent) {
+                announceToScreenReader(text, priority === "alert");
+            }
+            return;
+        }
+
+        const item = { text, priority, rank: PRIORITY[priority], kind };
+        if (priority === "normal") {
+            // Drop stale announcements rather than falling behind reality.
+            const normals = queue.filter(q => q.rank === 1);
+            if (normals.length >= 3) queue.splice(queue.indexOf(normals[0]), 1);
+        }
+        let idx = queue.findIndex(q => q.rank < item.rank);
+        if (idx === -1) idx = queue.length;
+        queue.splice(idx, 0, item);
+
+        if (current && item.rank > current.rank) {
+            interrupt();
+        }
+        process();
+    }
+
+    function interrupt() {
+        current = null;
+        clearTimeout(watchdog);
+        if (synth) synth.cancel();
+    }
+
+    function process() {
+        if (current || !queue.length) {
+            if (!current && !queue.length) onIdle();
+            return;
+        }
+        const next = queue[0];
+        if (Mic.capturing) {
+            if (next.rank < PRIORITY.alert) return;   // wait until the user finishes talking
+            Mic.suspend();
+        }
+        queue.shift();
+        speakItem(next);
+    }
+
+    function speakItem(item) {
+        current = item;
+        const chunks = splitChunks(item.text);
+        let index = 0;
+        let offset = 0;
+        showCaption("Vaishu", item.text, 0, item.kind);
+
+        const speakNext = () => {
+            clearTimeout(watchdog);
+            if (current !== item) return;
+            if (index >= chunks.length) {
+                showCaption("Vaishu", item.text, item.text.length, item.kind);
+                current = null;
+                process();
+                return;
+            }
+            const chunk = chunks[index++];
+            const found = item.text.indexOf(chunk, offset);
+            const base = found >= 0 ? found : offset;
+            offset = base + chunk.length;
+
+            const u = new SpeechSynthesisUtterance(chunk);
+            const voice = pickVoice();
+            if (voice) { u.voice = voice; u.lang = voice.lang; }
+            u.rate = Number(settings.rate) || 1;
+            u.pitch = Number(settings.pitch) || 1;
+            u.volume = Number(settings.volume) || 1;
+            u.onboundary = (e) => {
+                if (current !== item) return;
+                const end = chunk.slice(e.charIndex).search(/\s|$/);
+                showCaption("Vaishu", item.text, base + e.charIndex + Math.max(end, 0), item.kind);
+            };
+            u.onend = speakNext;
+            u.onerror = speakNext;
+            // Some browsers occasionally never fire onend; don't hang the queue.
+            const expected = (chunk.length * 85) / (u.rate || 1) + 4000;
+            watchdog = setTimeout(speakNext, expected);
+            synth.resume();   // Chrome can get stuck in a paused state
+            synth.speak(u);
+        };
+        speakNext();
+    }
+
+    function hush() {
+        queue = [];
+        interrupt();
+        onIdle();
+    }
+
+    function onIdle() {
+        Mic.resumeIfWaiting();
+    }
+
+    return {
+        say, hush,
+        kick: process,
+        get busy() { return !!current || queue.length > 0; },
+        get supported() { return !!synth; },
+        get voices() { return voices; }
+    };
+})();
+
+function say(text, opts) { Speech.say(text, opts); }
+
+function info(text) {
+    addTranscript("Info", text, "info");
 }
 
-function resizeCanvas(){
-  overlay.width = video.clientWidth;
-  overlay.height = video.clientHeight;
+// ============================================================
+// SOUND CUES (stereo-panned toward the object), VIBRATION, FLASH
+// ============================================================
+
+const Cues = (() => {
+    let ac = null;
+    function ctx() {
+        if (!ac) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ac = new AC();
+        }
+        if (ac.state === "suspended") ac.resume();
+        return ac;
+    }
+    function tone(freq, start, dur, pan = 0, type = "sine", gain = 0.18) {
+        const c = ctx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const amp = c.createGain();
+        const t0 = c.currentTime + start;
+        osc.type = type;
+        osc.frequency.value = freq;
+        amp.gain.setValueAtTime(0.0001, t0);
+        amp.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
+        amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(amp);
+        if (c.createStereoPanner) {
+            const panner = c.createStereoPanner();
+            panner.pan.value = Math.max(-1, Math.min(1, pan));
+            amp.connect(panner);
+            panner.connect(c.destination);
+        } else {
+            amp.connect(c.destination);
+        }
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.05);
+    }
+    function play(kind, pan = 0) {
+        if (!settings.cues) return;
+        switch (kind) {
+            case "new": tone(660, 0, 0.12, pan); tone(880, 0.1, 0.14, pan); break;
+            case "alert": for (let i = 0; i < 3; i++) tone(440, i * 0.16, 0.12, pan, "square", 0.12); break;
+            case "listen": tone(520, 0, 0.1); tone(780, 0.09, 0.12); break;
+            case "stop": tone(780, 0, 0.1); tone(520, 0.09, 0.12); break;
+            case "learned": tone(523, 0, 0.1); tone(659, 0.08, 0.1); tone(784, 0.16, 0.16); break;
+            case "error": tone(220, 0, 0.25, 0, "triangle"); break;
+        }
+    }
+    return { unlock: ctx, play };
+})();
+
+function panFor(angle) { return Math.max(-1, Math.min(1, (Number(angle) || 0) / 30)); }
+
+function vibrate(pattern) {
+    if (settings.vibrate && navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch (_) { /* ignore */ }
+    }
 }
 
-window.addEventListener("resize", resizeCanvas);
-video.addEventListener("loadedmetadata", resizeCanvas);
-
-function drawDetections(detections){
-  resizeCanvas();
-  ctx.clearRect(0,0,overlay.width,overlay.height);
-  for(const det of detections){
-    const [x1,y1,x2,y2] = det.box;
-    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
-    const color=colors[det.state] || colors.already_detected;
-    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
-    const label=`${det.class} ${det.confidence_percent}%`;
-    ctx.font="600 12px system-ui";
-    const tw=ctx.measureText(label).width+14;
-    ctx.fillStyle=color; ctx.fillRect(x,Math.max(0,y-24),tw,24);
-    ctx.fillStyle="#06101c"; ctx.fillText(label,x+7,Math.max(16,y-8));
-  }
+function flash(kind) {
+    if (!settings.flash) return;
+    const el = $("flash");
+    el.className = "";
+    void el.offsetWidth;   // restart the animation
+    el.className = kind;
+    setTimeout(() => { el.className = ""; }, 1300);
 }
 
-overlay.addEventListener("click", e=>{
-  if(!latestDetections.length) return;
-  const rect=overlay.getBoundingClientRect();
-  const px=(e.clientX-rect.left)/rect.width, py=(e.clientY-rect.top)/rect.height;
-  const hit=latestDetections.find(d=>{
-    const [x1,y1,x2,y2]=d.box;
-    return px>=x1&&px<=x2&&py>=y1&&py<=y2;
-  });
-  if(hit){
-    pendingTrack=hit.track_id;
-    document.getElementById("learnHint").textContent =
-      `Vaishu sees "${hit.class}" at ${hit.position}, ${hit.distance}. Give it the name you want remembered.`;
-    document.getElementById("labelInput").value="";
-    document.getElementById("learnModal").classList.add("open");
-    document.getElementById("labelInput").focus();
-  }
+// ============================================================
+// VOICE INPUT
+// ============================================================
+
+const Mic = (() => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    let active = false;       // user wants to be listened to
+    let capturing = false;    // microphone is open right now
+    let suspended = false;
+    let finalText = "";
+    let handler = null;
+    let purpose = "ask";
+
+    function start(opts = {}) {
+        if (!SR) {
+            say("Voice input isn't available in this browser. Try Chrome or Edge, or type your question.", { priority: "answer" });
+            return;
+        }
+        purpose = opts.purpose || "ask";
+        handler = opts.onResult || handleQuestion;
+        active = true;
+        Speech.hush();
+        Cues.play("listen");
+        vibrate(40);
+        updateMicUI();
+        setTimeout(begin, 150);
+    }
+
+    function begin() {
+        if (!active || rec || Speech.busy) return;
+        finalText = "";
+        rec = new SR();
+        rec.lang = navigator.language || "en-US";
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+            capturing = true;
+            setStatus(purpose === "label" ? "Listening for the name…" : "Listening… ask me anything.", "listening");
+            showCaption("You", "…", null, "you");
+            updateMicUI();
+        };
+        rec.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const text = event.results[i][0].transcript;
+                if (event.results[i].isFinal) finalText += text;
+                else interim += text;
+            }
+            showCaption("You", (finalText + " " + interim).trim() || "…", null, "you");
+        };
+        rec.onerror = (event) => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+                active = false;
+                say("Microphone access is blocked. Allow the microphone in your browser settings to ask by voice.", { priority: "answer" });
+            } else if (event.error === "network") {
+                info("Voice recognition needs an internet connection in this browser.");
+            } else if (event.error === "audio-capture") {
+                active = false;
+                say("I couldn't find a microphone.", { priority: "answer" });
+            }
+        };
+        rec.onend = () => {
+            capturing = false;
+            rec = null;
+            const text = finalText.trim();
+            finalText = "";
+            if (suspended) {
+                suspended = false;   // an alert interrupted us; resume after it is spoken
+            } else if (text) {
+                const keepGoing = settings.handsFree && purpose === "ask";
+                if (!keepGoing) active = false;
+                addTranscript("You", text, "you");
+                showCaption("You", text, null, "you");
+                const cb = handler;
+                updateMicUI();
+                cb(text);
+            } else if (!(settings.handsFree && purpose === "ask")) {
+                active = false;
+                Cues.play("stop");
+                if (purpose === "ask") say("I didn't catch that.", { priority: "answer", silent: false });
+            }
+            updateMicUI();
+            restoreStatus();
+            Speech.kick();
+            if (active) setTimeout(begin, 400);
+        };
+        try {
+            rec.start();
+        } catch (_) {
+            rec = null;
+            capturing = false;
+        }
+    }
+
+    function stop(silent) {
+        active = false;
+        suspended = false;
+        if (rec) { try { rec.abort(); } catch (_) { /* ignore */ } }
+        rec = null;
+        capturing = false;
+        if (!silent) Cues.play("stop");
+        updateMicUI();
+        restoreStatus();
+        Speech.kick();
+    }
+
+    function suspend() {
+        if (rec) {
+            suspended = true;
+            try { rec.abort(); } catch (_) { /* ignore */ }
+        }
+    }
+
+    return {
+        start, stop, suspend,
+        toggle() { active ? stop() : start(); },
+        resumeIfWaiting() { if (active && !rec) setTimeout(begin, 300); },
+        get active() { return active; },
+        get capturing() { return capturing; },
+        get supported() { return !!SR; }
+    };
+})();
+
+function updateMicUI() {
+    const btn = $("micBtn");
+    btn.classList.toggle("live", Mic.active);
+    btn.firstChild.textContent = Mic.active ? "Stop listening" : "Ask by voice";
+}
+
+// ============================================================
+// CAMERA + DETECTION LOOP
+// ============================================================
+
+const video = $("video");
+const overlay = $("overlay");
+const octx = overlay.getContext("2d");
+const grab = document.createElement("canvas");
+const gctx = grab.getContext("2d", { willReadFrequently: false });
+
+const TARGET_INTERVAL = 300;
+let stream = null;
+let running = false;
+let pauseReasons = new Set();
+let inflight = false;
+let loopTimer = null;
+let backoff = 0;
+let lastErrorAt = 0;
+let facing = "environment";
+let latest = [];
+let lastListSig = "";
+
+function isPaused() { return pauseReasons.size > 0; }
+
+async function loadCameras() {
+    const select = $("cameraSelect");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        select.innerHTML = "";
+        select.append(new Option("Camera not supported in this browser", ""));
+        return;
+    }
+    try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const cams = devices.filter(d => d.kind === "videoinput");
+        select.innerHTML = "";
+        select.append(new Option(settings.facing === "user" ? "Automatic (front camera)" : "Automatic (back camera)", ""));
+        cams.forEach((cam, i) => select.append(new Option(cam.label || `Camera ${i + 1}`, cam.deviceId)));
+        select.value = cams.some(c => c.deviceId === settings.deviceId) ? settings.deviceId : "";
+    } catch (err) {
+        info("Could not list cameras: " + err.message);
+    }
+}
+
+function cameraErrorMessage(err) {
+    switch (err && err.name) {
+        case "NotAllowedError": return "Camera permission was blocked. Allow the camera in your browser's site settings, then try again.";
+        case "NotFoundError": return "I couldn't find a camera.";
+        case "NotReadableError": return "The camera is being used by another app.";
+        default:
+            if (!window.isSecureContext) return "The camera only works on localhost or an HTTPS address.";
+            return "The camera could not be opened.";
+    }
+}
+
+async function startCamera() {
+    Cues.unlock();
+    stopCamera(true);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        say(cameraErrorMessage(null), { priority: "answer" });
+        return;
+    }
+    const constraints = { video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+    if (settings.deviceId) constraints.video.deviceId = { exact: settings.deviceId };
+    else constraints.video.facingMode = { ideal: settings.facing };
+
+    try {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+            if (err.name !== "OverconstrainedError") throw err;
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+    } catch (err) {
+        setStatus(cameraErrorMessage(err), "error");
+        say(cameraErrorMessage(err), { priority: "answer" });
+        Cues.play("error");
+        return;
+    }
+
+    video.srcObject = stream;
+    try { await video.play(); } catch (_) { /* autoplay attribute covers it */ }
+
+    const track = stream.getVideoTracks()[0];
+    const trackSettings = track && track.getSettings ? track.getSettings() : {};
+    const label = (track && track.label) || "";
+    if (trackSettings.facingMode) facing = trackSettings.facingMode === "user" ? "user" : "environment";
+    else if (/back|rear|environment/i.test(label)) facing = "environment";
+    else facing = "user";   // laptop webcams don't report facingMode and face the user
+    $("camera").classList.toggle("mirrored", facing === "user");
+
+    $("cameraEmpty").hidden = true;
+    running = true;
+    pauseReasons.delete("user");
+    updateCameraUI();
+    await loadCameras();
+    restoreStatus();
+    say(facing === "user"
+        ? "Camera on. I'll tell you about new things I see."
+        : "Camera on. Point your phone ahead and I'll tell you what's around you.", { priority: "answer" });
+    schedule(0);
+}
+
+function stopCamera(silent) {
+    running = false;
+    clearTimeout(loopTimer);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    video.srcObject = null;
+    latest = [];
+    clearOverlay();
+    renderObjects([]);
+    $("cameraEmpty").hidden = false;
+    updateCameraUI();
+    if (!silent) {
+        setStatus("Camera off.", "");
+        say("Camera off.", { priority: "answer" });
+    }
+}
+
+function toggleCamera() { running ? stopCamera(false) : startCamera(); }
+
+function updateCameraUI() {
+    const btn = $("cameraBtn");
+    btn.firstChild.textContent = running ? "Stop camera" : "Start camera";
+    btn.classList.toggle("primary", !running);
+    btn.classList.toggle("danger", running);
+    const pauseBtn = $("pauseBtn");
+    pauseBtn.setAttribute("aria-pressed", String(pauseReasons.has("user")));
+    pauseBtn.firstChild.textContent = pauseReasons.has("user") ? "Resume" : "Pause";
+}
+
+function setPaused(on, reason) {
+    if (on) pauseReasons.add(reason); else pauseReasons.delete(reason);
+    updateCameraUI();
+    restoreStatus();
+    if (!on && !isPaused()) schedule(0);
+}
+
+function togglePause() {
+    if (!running) { say("The camera is off. Press S to start it.", { priority: "answer" }); return; }
+    const pausing = !pauseReasons.has("user");
+    setPaused(pausing, "user");
+    say(pausing ? "Paused." : "Resumed. Watching again.", { priority: "answer" });
+}
+
+function restoreStatus() {
+    if (Mic.capturing) return;
+    if (!running) setStatus("Camera is off. Press Start camera or S.", "");
+    else if (isPaused()) setStatus("Paused. Press P to resume.", "paused");
+    else setStatus("Watching…", "watching");
+}
+
+function schedule(ms) {
+    clearTimeout(loopTimer);
+    if (running && !isPaused()) loopTimer = setTimeout(tick, Math.max(0, ms));
+}
+
+async function tick() {
+    if (!running || isPaused() || inflight) return;
+    if (video.readyState < 2 || !video.videoWidth) { schedule(200); return; }
+    inflight = true;
+    const started = performance.now();
+    try {
+        const scale = Math.min(1, 640 / video.videoWidth);
+        grab.width = Math.round(video.videoWidth * scale);
+        grab.height = Math.round(video.videoHeight * scale);
+        gctx.drawImage(video, 0, 0, grab.width, grab.height);
+        const blob = await new Promise(resolve => grab.toBlob(resolve, "image/jpeg", 0.8));
+        if (!blob) throw new Error("Could not capture a frame.");
+
+        const form = new FormData();
+        form.append("frame", blob, "frame.jpg");
+        form.append("facing", facing);
+        form.append("units", settings.units);
+        form.append("detail", settings.verbosity);
+        const data = await api("/api/detect", { method: "POST", form });
+        backoff = 0;
+        if (running && !isPaused()) handleDetection(data);
+    } catch (err) {
+        if (err.status === 429) {
+            backoff = 400;
+        } else if (err.status === 401) {
+            setPaused(true, "profile");
+            openNameDialog();
+        } else {
+            backoff = Math.min(5000, (backoff || 500) * 2);
+            if (Date.now() - lastErrorAt > 15000) {
+                lastErrorAt = Date.now();
+                setStatus("Detection problem: " + err.message, "error");
+                info("Detection problem: " + err.message);
+            }
+        }
+    } finally {
+        inflight = false;
+        schedule(Math.max(backoff, TARGET_INTERVAL - (performance.now() - started)));
+    }
+}
+
+function handleDetection(data) {
+    latest = data.detections || [];
+    drawOverlay(latest);
+    renderObjects(latest);
+    updateStats(data);
+    if (!Mic.capturing && !isPaused()) setStatus(data.summary || "Watching…", "watching");
+
+    for (const item of data.speech || []) {
+        const pan = panFor(item.angle);
+        if (item.kind === "alert") {
+            if (!settings.alerts) continue;
+            Cues.play("alert", pan);
+            vibrate([200, 100, 200, 100, 200]);
+            flash("alert");
+            say(item.text, { priority: "alert" });
+        } else if (settings.announce === "all" || settings.announce === "captions") {
+            Cues.play("new", pan);
+            vibrate(60);
+            flash("new");
+            say(item.text, { priority: "normal", silent: settings.announce === "captions" });
+        }
+    }
+}
+
+function updateStats(data) {
+    $("statInView").textContent = latest.length;
+    $("inViewBadge").textContent = latest.length;
+    if (data.session) $("statNew").textContent = data.session.new_count;
+    if (data.totals) applyTotals(data.totals);
+}
+
+function applyTotals(totals) {
+    $("statLearned").textContent = totals.learned_labels ?? 0;
+    $("statPhotos").textContent = totals.training_examples ?? 0;
+}
+
+// ============================================================
+// OVERLAY
+// ============================================================
+
+const STATE_STYLE = {
+    new:         { color: "#3ddc97", width: 4, dash: [],      tag: "NEW" },
+    known:       { color: "#56b4e9", width: 3, dash: [],      tag: "" },
+    uncertain:   { color: "#ffd166", width: 4, dash: [10, 6], tag: "?" },
+    stabilizing: { color: "#ffd166", width: 2, dash: [4, 6],  tag: "" },
+    alert:       { color: "#ff5c5c", width: 7, dash: [],      tag: "CAUTION" }
+};
+
+function clearOverlay() { octx.clearRect(0, 0, overlay.width, overlay.height); }
+
+function drawOverlay(dets) {
+    const w = video.videoWidth, h = video.videoHeight;
+    if (!w || !h) return;
+    if (overlay.width !== w) overlay.width = w;
+    if (overlay.height !== h) overlay.height = h;
+    clearOverlay();
+    const mirrored = facing === "user";
+    const unit = Math.max(1, w / 640);
+    octx.font = `bold ${Math.round(16 * unit)}px system-ui, Arial, sans-serif`;
+    octx.textBaseline = "middle";
+
+    for (const d of dets) {
+        let [x1, y1, x2, y2] = d.box;
+        if (mirrored) [x1, x2] = [1 - x2, 1 - x1];
+        const x = x1 * w, y = y1 * h, bw = (x2 - x1) * w, bh = (y2 - y1) * h;
+        const style = (d.hazard ? STATE_STYLE.alert : STATE_STYLE[d.state]) || STATE_STYLE.known;
+
+        octx.setLineDash(style.dash.map(v => v * unit));
+        octx.lineWidth = style.width * unit;
+        octx.strokeStyle = style.color;
+        octx.strokeRect(x, y, bw, bh);
+        octx.setLineDash([]);
+
+        const text = `${d.personal ? "★ " : ""}${d.name}${style.tag ? " · " + style.tag : ""} · ${d.distance_text}`;
+        const pad = 6 * unit, th = 26 * unit;
+        const tw = octx.measureText(text).width + pad * 2;
+        const ty = y - th >= 0 ? y - th : y;
+        octx.fillStyle = "rgba(0,0,0,.82)";
+        octx.fillRect(x, ty, tw, th);
+        octx.fillStyle = style.color;
+        octx.fillText(text, x + pad, ty + th / 2);
+    }
+}
+
+overlay.addEventListener("click", (event) => {
+    if (!latest.length) return;
+    const rect = overlay.getBoundingClientRect();
+    // The canvas uses object-fit: contain, so account for letterboxing.
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const scale = Math.min(rect.width / vw, rect.height / vh);
+    const offX = (rect.width - vw * scale) / 2, offY = (rect.height - vh * scale) / 2;
+    let x = (event.clientX - rect.left - offX) / (vw * scale);
+    const y = (event.clientY - rect.top - offY) / (vh * scale);
+    if (facing === "user") x = 1 - x;
+    const hits = latest.filter(d => x >= d.box[0] && x <= d.box[2] && y >= d.box[1] && y <= d.box[3]);
+    if (!hits.length) return;
+    // Pick the smallest box so nested objects are selectable.
+    hits.sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]));
+    openLearn(hits[0]);
 });
 
-function renderDetections(items){
-  const root=document.getElementById("detectionsList");
-  root.innerHTML = items.length ? items.map(d=>`
-    <div class="card" onclick="openLearnFor('${escapeAttr(d.track_id)}')">
-      <div class="card-row"><b>${escapeHtml(d.class)}</b><span>${d.confidence_percent}%</span></div>
-      <div class="muted">${escapeHtml(d.color)} • ${escapeHtml(d.size)} • ${escapeHtml(d.position)} • ${escapeHtml(d.distance)}</div>
-    </div>`).join("") : `<div class="muted">Nothing is currently detected.</div>`;
+// ============================================================
+// OBJECT LIST (keyboard + screen reader friendly)
+// ============================================================
+
+const STATE_LABEL = { new: "New", known: "Seen", uncertain: "Name me", stabilizing: "Checking", alert: "Caution" };
+
+function renderObjects(dets) {
+    const sig = dets.map(d => [d.track_id, d.name, d.state, d.hazard, d.direction, d.distance_text].join("~")).join("|");
+    if (sig === lastListSig) return;
+    lastListSig = sig;
+
+    const list = $("objectList");
+    const focusedId = list.contains(document.activeElement) ? document.activeElement.dataset.track : null;
+    list.textContent = "";
+    if (!dets.length) {
+        const li = document.createElement("li");
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = running ? "Nothing recognised right now." : "Nothing yet.";
+        li.append(p);
+        list.append(li);
+        return;
+    }
+    for (const d of dets) {
+        const state = d.hazard ? "alert" : d.state;
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "obj " + state;
+        btn.dataset.track = d.track_id;
+        const name = document.createElement("span");
+        name.className = "obj-name";
+        name.textContent = (d.personal ? "★ " : "") + d.name;
+        const tag = document.createElement("span");
+        tag.className = "obj-tag";
+        tag.textContent = STATE_LABEL[state] || "";
+        const meta = document.createElement("span");
+        meta.className = "obj-meta";
+        meta.textContent = `${d.direction} · ${d.distance_text} · ${d.color} · ${d.confidence_percent}% sure`;
+        btn.append(name, tag, meta);
+        btn.setAttribute("aria-label", `${d.name}, ${d.direction}, ${d.distance_text}. ${STATE_LABEL[state] || ""}. Select to name it.`);
+        btn.addEventListener("click", () => openLearn(d));
+        li.append(btn);
+        list.append(li);
+    }
+    if (focusedId) {
+        const again = list.querySelector(`[data-track="${CSS.escape(focusedId)}"]`);
+        if (again) again.focus();
+    }
 }
 
-function escapeAttr(v){return String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")}
+// ============================================================
+// QUESTIONS AND LOCAL VOICE COMMANDS
+// ============================================================
 
-function openLearnFor(trackId){
-  const d=latestDetections.find(x=>x.track_id===trackId);
-  if(!d) return;
-  pendingTrack=trackId;
-  document.getElementById("learnHint").textContent=`Vaishu sees "${d.class}" at ${d.position}, ${d.distance}.`;
-  document.getElementById("labelInput").value="";
-  document.getElementById("learnModal").classList.add("open");
-  document.getElementById("labelInput").focus();
-}
-function closeLearn(){document.getElementById("learnModal").classList.remove("open");pendingTrack=null}
-
-async function submitLearn(){
-  const label=document.getElementById("labelInput").value.trim();
-  if(!label||!pendingTrack) return;
-  const frame=canvasFrame();
-  const blob=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.92));
-  const fd=new FormData();
-  fd.append("user",userName);fd.append("track_id",pendingTrack);fd.append("label",label);fd.append("frame",blob,"learning.jpg");
-  const r=await fetch("/learn-label",{method:"POST",body:fd});
-  const data=await r.json();
-  if(data.success){
-    toast(`Learned "${label}"`);
-    log(`🧠 Learned object as "${label}".`);
-    speak(`I learned this object as ${label}.`);
-    updateStats(data); closeLearn(); await refreshPanels();
-  }else toast(data.error||"Could not learn the object.");
+function adjust(key, delta, min, max, word) {
+    settings[key] = Math.round(Math.min(max, Math.max(min, Number(settings[key]) + delta)) * 10) / 10;
+    saveSettings();
+    syncSettingsForm();
+    say(word, { priority: "answer" });
 }
 
-function startListening(){
-  if(!("SpeechRecognition" in window || "webkitSpeechRecognition" in window)){
-    document.getElementById("askModal").classList.add("open");
-    document.getElementById("questionInput").focus();
-    return;
-  }
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  recognition=new SR(); recognition.lang="en-US"; recognition.interimResults=false; recognition.maxAlternatives=1;
-  recognition.onstart=()=>{document.getElementById("askBtn").textContent="🎙️ Listening…";setStatus("Listening for your question…")};
-  recognition.onresult=e=>{answerQuestion(e.results[0][0].transcript)};
-  recognition.onerror=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu";document.getElementById("askModal").classList.add("open")};
-  recognition.onend=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu"};
-  recognition.start();
+async function handleQuestion(text) {
+    const q = text.toLowerCase().trim();
+
+    if (/^(stop|quiet|silence|shh+|be quiet|shut up|enough)\b/.test(q)) { Speech.hush(); return; }
+    if (/\b(stop listening|goodbye|bye)\b/.test(q)) { Mic.stop(); say("Okay, I stopped listening.", { priority: "answer" }); return; }
+    if (/\b(repeat|say that again|say again|pardon|what did you say)\b/.test(q)) { repeatLast(); return; }
+    if (/\b(resume|unpause|continue|keep going)\b/.test(q)) { if (running) { setPaused(false, "user"); say("Resumed.", { priority: "answer" }); } return; }
+    if (/\b(pause|hold on|wait)\b/.test(q)) { if (running) { setPaused(true, "user"); say("Paused.", { priority: "answer" }); } return; }
+    if (/\b(faster|speed up|speak faster)\b/.test(q)) { adjust("rate", 0.2, 0.6, 1.8, "Okay, faster."); return; }
+    if (/\b(slower|slow down|speak slower)\b/.test(q)) { adjust("rate", -0.2, 0.6, 1.8, "Okay, slower."); return; }
+    if (/\b(louder|volume up|speak up)\b/.test(q)) { adjust("volume", 0.2, 0.1, 1, "Okay, louder."); return; }
+    if (/\b(softer|quieter|volume down)\b/.test(q)) { adjust("volume", -0.2, 0.1, 1, "Okay, softer."); return; }
+    if (/\b(turn on|start|open)( the)? camera\b/.test(q)) { startCamera(); return; }
+    if (/\b(turn off|stop|close)( the)? camera\b/.test(q)) { stopCamera(false); return; }
+    if (/\b(learn|remember|teach you|name) (this|that|it)\b/.test(q)) { learnCentral(true); return; }
+
+    await askServer(text);
 }
 
-function closeAsk(){document.getElementById("askModal").classList.remove("open")}
-function submitQuestion(){const q=document.getElementById("questionInput").value.trim();if(q){answerQuestion(q);document.getElementById("questionInput").value="";closeAsk()}}
-function answerQuestion(question){
-  const q=question.toLowerCase();
-  if(!latestDetections.length){speak("I don't currently see any objects.");log(`❓ ${question} → no objects detected.`);return}
-  if(q.includes("what")||q.includes("see")||q.includes("around")||q.includes("describe")){
-    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
-    const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
-    const detail=latestDetections.map(d=>`${d.class} is ${d.position}, ${d.distance}`).join(". ");
-    speak(`I currently see ${summary}. ${detail}.`);log(`❓ ${question} → ${summary}`);return;
-  }
-  if(q.includes("how many")||q.includes("number")){
-    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
-    const answer=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
-    speak(`I detect ${answer}.`);log(`❓ ${question} → ${answer}`);return;
-  }
-  const hit=latestDetections.find(d=>q.includes(d.class.toLowerCase()));
-  if(hit){const answer=`The ${hit.class} is ${hit.position}, ${hit.distance}, with ${hit.confidence_percent} percent confidence.`;speak(answer);log(`❓ ${question} → ${answer}`);return}
-  speak(`I can see ${latestDetections.length} objects. Ask me about a specific object.`);log(`❓ ${question} → object not named`);
+async function askServer(text) {
+    try {
+        const data = await api("/api/ask", {
+            method: "POST",
+            json: { question: text, units: settings.units, detail: settings.verbosity }
+        });
+        say(data.answer, { priority: "answer" });
+    } catch (err) {
+        if (err.status === 401) { openNameDialog(); return; }
+        Cues.play("error");
+        say("Sorry, I couldn't answer that. " + err.message, { priority: "answer" });
+    }
 }
 
-function toggleVoice(){
-  voiceEnabled=!voiceEnabled;
-  document.getElementById("voiceBtn").textContent=voiceEnabled?"🔊 Voice On":"🔇 Voice Off";
-  if(voiceEnabled) speak("Voice announcements enabled.");
+async function describe() {
+    if (!running) { say("The camera is off. Press S to start it.", { priority: "answer" }); return; }
+    try {
+        const params = new URLSearchParams({ units: settings.units, detail: "detailed" });
+        const data = await api("/api/describe?" + params.toString());
+        say(data.answer, { priority: "answer" });
+    } catch (err) {
+        say("Sorry, I couldn't describe the scene. " + err.message, { priority: "answer" });
+    }
 }
 
-function describeScene(){
-  if(!latestDetections.length){speak("I do not currently see any detected objects.");return}
-  const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
-  const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
-  speak(`I currently see ${summary}.`);
+function closest() {
+    if (!running) { say("The camera is off. Press S to start it.", { priority: "answer" }); return; }
+    askServer("what is closest");
 }
 
-async function resetSession(){
-  await fetch("/reset-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
-  latestDetections=[];drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
+function repeatLast() {
+    if (lastSpoken) say(lastSpoken, { priority: "answer" });
+    else say("I haven't said anything yet.", { priority: "answer" });
 }
 
-async function refreshPanels(){
-  try{
-    const env=await (await fetch(`/environment?user=${encodeURIComponent(userName)}`)).json();
-    updateStats(env);renderMemory(env.known_objects||[],env.learned_labels||[]);
-    const logs=await (await fetch(`/logs?user=${encodeURIComponent(userName)}`)).json();
-    renderLogs(logs.logs||[]);
-    const examples=await (await fetch(`/training-examples?user=${encodeURIComponent(userName)}`)).json();
-    renderTraining(examples.examples||[]);
-  }catch(err){log("Could not refresh memory panels.")}
+function toggleMute() {
+    muted = !muted;
+    store.set("vaishu.muted", muted ? "1" : "0");
+    applySettings();
+    if (muted) {
+        Speech.hush();
+        showCaption("Vaishu", "Voice muted. Captions stay on.", null);
+        info("Voice muted.");
+    } else {
+        say("Voice on.", { priority: "answer" });
+    }
+    $("muteBtn").firstChild.textContent = muted ? "Unmute voice" : "Mute voice";
 }
 
-function renderMemory(objects,labels){
-  const root=document.getElementById("memoryList");
-  const all=[...objects.map(o=>({title:o.object_name,sub:`${o.color} • ${o.position} • ${o.distance}`,obs:o.observations})),
-             ...labels.map(l=>({title:l.learned_label,sub:`learned from ${l.original_class} • ${l.color}`,obs:l.observations,id:l.id}))];
-  root.innerHTML=all.length?all.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.title)}</b><span>${x.obs||1}×</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join(""):`<div class="muted">No saved memories yet.</div>`;
+// ============================================================
+// TEACHING
+// ============================================================
+
+let learnTarget = null;
+
+function learnCentral(byVoice) {
+    if (!running || !latest.length) {
+        say("I don't see anything to learn right now. Point the camera at the object first.", { priority: "answer" });
+        return;
+    }
+    const pick = [...latest].sort((a, b) => Math.abs(a.angle) - Math.abs(b.angle))[0];
+    openLearn(pick, { voice: byVoice });
 }
 
-function renderLogs(items){
-  const root=document.getElementById("logsList");
-  root.innerHTML=items.length?items.slice(0,100).map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.object_name)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.created_at)} • ${escapeHtml(x.event_type)} • ${escapeHtml(x.position)}</div></div>`).join(""):`<div class="muted">No logs yet.</div>`;
+function openLearn(det, opts = {}) {
+    if (!det) return;
+    learnTarget = det;
+    Speech.hush();
+    if (Mic.active) Mic.stop(true);
+    setPaused(true, "dialog");
+    const sure = det.confidence_percent;
+    $("learnInfo").textContent =
+        `I think this is ${det.personal ? "" : "a "}${det.name} (${sure}% sure), ${det.direction}, ${det.distance_text}, ${det.color}.`;
+    $("learnLabel").value = det.personal ? det.name : "";
+    $("learnError").textContent = "";
+    $("learnDialog").showModal();
+    $("learnLabel").focus();
+    const prompt = `Paused. I think this is ${det.personal ? "" : "a "}${det.name}. What should I call it?`;
+    say(prompt, { priority: "answer" });
+    if (opts.voice) setTimeout(listenForLabel, 200);
 }
 
-function renderTraining(items){
-  const root=document.getElementById("trainingList");
-  root.innerHTML=items.length?items.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.learned_label)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.original_class)} • ${escapeHtml(x.created_at)}</div></div>`).join(""):`<div class="muted">No training examples yet.</div>`;
+function listenForLabel() {
+    Mic.start({
+        purpose: "label",
+        onResult: (text) => {
+            const cleaned = text.replace(/^(call it|it's|it is|this is|name it)\s+/i, "").replace(/[.!?]+$/, "").trim();
+            $("learnLabel").value = cleaned;
+            say(`I heard ${cleaned}. Press Enter to save, or edit it.`, { priority: "answer" });
+            $("learnLabel").focus();
+        }
+    });
 }
 
-function exportLogs(type){
-  window.location.href=`/download-logs/${type}?user=${encodeURIComponent(userName)}`;
-}
-async function exportPDF(){
-  const r=await fetch("/download-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
-  if(!r.ok){toast("PDF export requires reportlab.");return}
-  const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="vaishu_detection_report.pdf";a.click();URL.revokeObjectURL(url);
+async function submitLearn(event) {
+    event.preventDefault();
+    if (!learnTarget) return;
+    const label = $("learnLabel").value.trim();
+    if (!label) {
+        $("learnError").textContent = "Please enter a name.";
+        $("learnLabel").focus();
+        return;
+    }
+    try {
+        const data = await api("/api/learn", {
+            method: "POST",
+            json: { track_id: learnTarget.track_id, label, save_photo: $("learnPhoto").checked }
+        });
+        Cues.play("learned");
+        vibrate([40, 40, 80]);
+        applyTotals(data.totals || {});
+        $("learnDialog").close();
+        say(data.message + (data.training_saved ? " Photo saved for training." : ""), { priority: "answer" });
+        lastListSig = "";
+        loadMemory();
+    } catch (err) {
+        $("learnError").textContent = err.message;
+        Cues.play("error");
+        say(err.message, { priority: "answer" });
+    }
 }
 
-async function trainModel(){
-  const epochs=Math.max(1,Math.min(100,parseInt(document.getElementById("epochs").value||20)));
-  const btn=document.getElementById("trainBtn");btn.disabled=true;
-  const r=await fetch("/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName,epochs})});
-  const data=await r.json();
-  if(!data.success){toast(data.error||"Training could not start.");btn.disabled=false;return}
-  toast("Training started.");pollTraining();
-}
-
-async function pollTraining(){
-  const r=await fetch("/training-status");const data=await r.json();
-  document.getElementById("trainingStatus").textContent=data.running?"Training…":"Idle";
-  document.getElementById("trainProgress").style.width=data.running?"65%":"100%";
-  if(data.message) log(`⚙️ ${data.message}`);
-  if(data.running){setTimeout(pollTraining,2500)}
-  else{document.getElementById("trainBtn").disabled=false;document.getElementById("trainProgress").style.width="0";if(data.error)toast(data.error)}
-}
-
-document.querySelectorAll(".tab").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-    document.querySelectorAll(".tab-content").forEach(x=>x.classList.remove("active"));
-    btn.classList.add("active");document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-  });
+$("learnDialog").addEventListener("close", () => {
+    learnTarget = null;
+    if (Mic.active) Mic.stop(true);
+    setPaused(false, "dialog");
 });
 
-document.getElementById("labelInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitLearn()});
-document.getElementById("questionInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitQuestion()});
+// ============================================================
+// MEMORY / LABELS / TRAINING
+// ============================================================
 
-window.addEventListener("load",async()=>{
-  log("✨ Vaishu initialized.");
-  await startSession();
-  setStatus("Ready — start the camera.");
+async function loadMemory() {
+    try {
+        const data = await api("/api/memory");
+        applyTotals(data.totals || {});
+        const box = $("labelList");
+        box.textContent = "";
+        if (!data.labels.length) {
+            const p = document.createElement("p");
+            p.className = "empty";
+            p.textContent = "None yet. Select an object and give it a name.";
+            box.append(p);
+            return;
+        }
+        for (const item of data.labels) {
+            const row = document.createElement("div");
+            row.className = "label-row";
+            const text = document.createElement("span");
+            text.textContent = `${item.label} (from ${item.original_class}, taught ${item.observations}×)`;
+            const del = document.createElement("button");
+            del.type = "button";
+            del.className = "btn";
+            del.textContent = "Forget";
+            del.setAttribute("aria-label", `Forget ${item.label}`);
+            del.addEventListener("click", async () => {
+                if (!confirm(`Forget "${item.label}" and its training photos?`)) return;
+                try {
+                    const res = await api(`/api/labels/${item.id}`, { method: "DELETE" });
+                    say(res.message, { priority: "answer" });
+                    loadMemory();
+                } catch (err) { say(err.message, { priority: "answer" }); }
+            });
+            row.append(text, del);
+            box.append(row);
+        }
+    } catch (err) {
+        if (err.status !== 401) info("Could not load memory: " + err.message);
+    }
+}
+
+let trainPoll = null;
+
+async function startTraining() {
+    try {
+        const data = await api("/api/training/start", { method: "POST", json: { epochs: 30 } });
+        $("trainStatus").textContent = data.message;
+        say(data.message, { priority: "answer" });
+        pollTraining();
+    } catch (err) {
+        $("trainStatus").textContent = err.message;
+        say(err.message, { priority: "answer" });
+    }
+}
+
+async function pollTraining() {
+    clearTimeout(trainPoll);
+    try {
+        const s = await api("/api/training/status");
+        $("trainStatus").textContent = s.error || s.message;
+        if (s.running) trainPoll = setTimeout(pollTraining, 4000);
+        else if (s.finished_at) say(s.error || s.message, { priority: "answer" });
+    } catch (_) { /* ignore */ }
+}
+
+// ============================================================
+// PROFILE
+// ============================================================
+
+function setProfile(profile, totals) {
+    const chip = $("profileChip");
+    chip.hidden = false;
+    chip.textContent = profile.name;
+    if (totals) applyTotals(totals);
+}
+
+function openNameDialog() {
+    if ($("nameDialog").open) return;
+    $("nameError").textContent = "";
+    $("nameDialog").showModal();
+    $("nameInput").focus();
+}
+
+async function submitName(name) {
+    try {
+        const data = await api("/api/session", { method: "POST", json: { name } });
+        setProfile(data.profile, data.totals);
+        $("nameDialog").close();
+        Cues.unlock();
+        setPaused(false, "profile");
+        say(`Hi ${data.profile.name}. Press S to start the camera, A to ask me something, or H for help.`, { priority: "answer" });
+        loadMemory();
+    } catch (err) {
+        $("nameError").textContent = err.message;
+    }
+}
+
+// ============================================================
+// SETTINGS DIALOG
+// ============================================================
+
+function populateVoiceSelect(voices) {
+    const select = $("voiceSelect");
+    select.innerHTML = "";
+    select.append(new Option("Automatic (best available)", ""));
+    const lang = (navigator.language || "en").slice(0, 2).toLowerCase();
+    [...voices]
+        .sort((a, b) => (b.lang.toLowerCase().startsWith(lang) - a.lang.toLowerCase().startsWith(lang)) || a.name.localeCompare(b.name))
+        .forEach(v => select.append(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
+    select.value = settings.voiceURI || "";
+}
+
+function syncSettingsForm() {
+    const form = $("settingsForm");
+    for (const el of form.elements) {
+        if (!el.name || !(el.name in settings)) continue;
+        if (el.type === "checkbox") el.checked = !!settings[el.name];
+        else if (el.type === "radio") el.checked = settings[el.name] === el.value;
+        else el.value = settings[el.name];
+    }
+    $("rateValue").textContent = `(${Number(settings.rate).toFixed(1)}×)`;
+    $("pitchValue").textContent = `(${Number(settings.pitch).toFixed(1)})`;
+    $("volumeValue").textContent = `(${Math.round(settings.volume * 100)}%)`;
+}
+
+$("settingsForm").addEventListener("input", (event) => {
+    const el = event.target;
+    if (!el.name || !(el.name in settings)) return;
+    if (el.type === "checkbox") settings[el.name] = el.checked;
+    else if (el.type === "range") settings[el.name] = Number(el.value);
+    else settings[el.name] = el.value;
+    if (el.name === "facing") { settings.deviceId = ""; loadCameras(); }
+    saveSettings();
+    syncSettingsForm();
 });
-</script>
+$("settingsForm").addEventListener("submit", (e) => e.preventDefault());
+
+// ============================================================
+// WIRING
+// ============================================================
+
+$("cameraBtn").addEventListener("click", toggleCamera);
+$("describeBtn").addEventListener("click", describe);
+$("micBtn").addEventListener("click", () => { Cues.unlock(); Mic.toggle(); });
+$("pauseBtn").addEventListener("click", togglePause);
+$("repeatBtn").addEventListener("click", repeatLast);
+$("closestBtn").addEventListener("click", closest);
+$("muteBtn").addEventListener("click", toggleMute);
+$("hushBtn").addEventListener("click", () => { Speech.hush(); if (Mic.active) Mic.stop(); });
+
+$("askForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = $("question");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    Cues.unlock();
+    addTranscript("You", text, "you");
+    handleQuestion(text);
+});
+
+$("cameraSelect").addEventListener("change", (event) => {
+    settings.deviceId = event.target.value;
+    saveSettings();
+    if (running) startCamera();
+});
+
+$("learnForm").addEventListener("submit", submitLearn);
+$("learnCancel").addEventListener("click", () => $("learnDialog").close());
+$("learnMicBtn").addEventListener("click", listenForLabel);
+
+$("nameForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitName($("nameInput").value.trim() || "Guest");
+});
+$("guestBtn").addEventListener("click", () => submitName("Guest"));
+$("nameDialog").addEventListener("cancel", (event) => event.preventDefault());
+
+$("settingsBtn").addEventListener("click", openSettings);
+$("settingsDone").addEventListener("click", () => $("settingsDialog").close());
+$("testVoiceBtn").addEventListener("click", () =>
+    say("This is how I sound. A chair, slightly to your left, about 3 steps away.", { priority: "answer" }));
+$("renameBtn").addEventListener("click", () => {
+    $("settingsDialog").close();
+    $("nameInput").value = $("profileChip").textContent;
+    openNameDialog();
+});
+$("forgetBtn").addEventListener("click", async () => {
+    if (!confirm("Delete your profile, memories, logs and training photos? This cannot be undone.")) return;
+    try {
+        const data = await api("/api/forget", { method: "POST", json: {} });
+        $("settingsDialog").close();
+        stopCamera(true);
+        $("profileChip").hidden = true;
+        say(data.message, { priority: "answer" });
+        loadMemory();
+        openNameDialog();
+    } catch (err) { say(err.message, { priority: "answer" }); }
+});
+
+$("helpBtn").addEventListener("click", openHelp);
+$("helpClose").addEventListener("click", () => $("helpDialog").close());
+$("trainBtn").addEventListener("click", startTraining);
+$("reannounceBtn").addEventListener("click", async () => {
+    try {
+        const data = await api("/api/session/reset", { method: "POST", json: {} });
+        say(data.message, { priority: "answer" });
+    } catch (err) { say(err.message, { priority: "answer" }); }
+});
+$("saveTranscriptBtn").addEventListener("click", () => {
+    const lines = [...$("transcript").children].reverse().map(li => li.textContent.trim());
+    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `vaishu_transcript_${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.txt`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+function openSettings() { syncSettingsForm(); $("settingsDialog").showModal(); }
+function openHelp() { $("helpDialog").showModal(); say("Help is open. Press Escape to close it.", { priority: "answer" }); }
+
+document.addEventListener("keydown", (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const tag = (event.target.tagName || "").toLowerCase();
+    const typing = ["input", "textarea", "select"].includes(tag) || event.target.isContentEditable;
+    if (event.key === "Escape" && (Speech.busy || Mic.active) && !document.querySelector("dialog[open]")) {
+        Speech.hush();
+        if (Mic.active) Mic.stop();
+        return;
+    }
+    if (typing || document.querySelector("dialog[open]")) return;
+    if ((event.key === " " || event.key === "Enter") && (tag === "button" || tag === "a" || tag === "summary")) return;
+
+    const actions = {
+        s: toggleCamera, d: describe, " ": describe, a: () => { Cues.unlock(); Mic.toggle(); },
+        p: togglePause, r: repeatLast, c: closest, v: toggleMute, l: () => learnCentral(false),
+        h: openHelp, "?": openHelp, ",": openSettings
+    };
+    const fn = actions[event.key.toLowerCase()];
+    if (fn) {
+        event.preventDefault();
+        fn();
+    }
+});
+
+document.addEventListener("visibilitychange", () => {
+    // Save battery and bandwidth when the tab is hidden.
+    setPaused(document.hidden, "hidden");
+});
+
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", loadCameras);
+}
+
+// ============================================================
+// START
+// ============================================================
+
+(async function init() {
+    applySettings();
+    $("muteBtn").firstChild.textContent = muted ? "Unmute voice" : "Mute voice";
+    syncSettingsForm();
+    updateCameraUI();
+    await loadCameras();
+    if (!Speech.supported) info("This browser can't speak. Captions will show everything instead.");
+    if (!Mic.supported) info("Voice questions need Chrome, Edge or Safari. You can still type questions.");
+    try {
+        const data = await api("/api/session");
+        if (data.profile) {
+            setProfile(data.profile, data.totals);
+            setStatus(`Welcome back, ${data.profile.name}. Press Start camera or S.`, "");
+            showCaption("Vaishu", `Welcome back, ${data.profile.name}. Press S to start the camera, or H for help.`, null);
+            loadMemory();
+        } else {
+            setStatus("Welcome. Tell me your name to begin.", "");
+            openNameDialog();
+        }
+    } catch (err) {
+        setStatus("I can't reach the Vaishu server. Is app.py running?", "error");
+        showCaption("Vaishu", "I can't reach the server. Make sure app.py is running.", null, "alert");
+    }
+})();
+{% endraw %}</script>
 </body>
 </html>
