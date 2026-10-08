@@ -63,7 +63,9 @@
     .shortcut{font-size:11px;color:var(--muted);padding:0 14px 14px}
     @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}}
     @media(max-width:600px){.app{padding:10px}header{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}.controls .btn{flex:1}}
-  </style>
+  
+.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 8px}.scene-item{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px}.scene-item b{display:block;font-size:14px}.scene-item span{display:block;color:#8ea0b7;font-size:11px;margin-top:3px}.scene-alert{margin:0 14px 8px;padding:10px;border-radius:10px;background:rgba(255,190,70,.08);border:1px solid rgba(255,190,70,.2);font-size:13px}.scene-panel .muted{padding:0 14px 14px;line-height:1.4}
+</style>
 </head>
 <body>
 <div class="app">
@@ -109,6 +111,18 @@
           <div class="stat"><b id="statExamples">0</b><span>Training examples</span></div>
           <div class="stat"><b id="statNew">0</b><span>New this session</span></div>
         </div>
+      </section>
+
+      <section class="panel scene-panel">
+        <div class="panel-head"><div class="panel-title">Scene & Navigation</div><div class="panel-meta">Live visual estimate</div></div>
+        <div class="scene-grid">
+          <div class="scene-item"><b id="sceneEnvironment">—</b><span>Environment</span></div>
+          <div class="scene-item"><b id="sceneDayNight">—</b><span>Day / Night</span></div>
+          <div class="scene-item"><b id="sceneWeather">—</b><span>Weather</span></div>
+          <div class="scene-item"><b id="sceneTerrain">—</b><span>Terrain</span></div>
+        </div>
+        <div class="scene-alert" id="sceneAlert">No structural obstacle detected.</div>
+        <div class="muted" id="sceneNote">Walls, doors and terrain are estimated from the camera image. Distance is approximate.</div>
       </section>
 
       <section class="panel">
@@ -256,6 +270,21 @@ function updateStats(data){
   document.getElementById("statNew").textContent = data.new_detections_count ?? 0;
   if(data.inference_ms != null) document.getElementById("lastInference").textContent = `${data.inference_ms} ms`;
   if(data.model) document.getElementById("modelInfo").textContent = data.model;
+  if(data.scene) updateScene(data.scene);
+}
+
+function updateScene(scene){
+  lastScene=scene||null;
+  if(!scene) return;
+  document.getElementById("sceneEnvironment").textContent=scene.environment||"—";
+  document.getElementById("sceneDayNight").textContent=scene.day_night||"—";
+  document.getElementById("sceneWeather").textContent=scene.weather||"—";
+  document.getElementById("sceneTerrain").textContent=scene.terrain||"—";
+  const obstacles=scene.front_obstacles||[];
+  document.getElementById("sceneAlert").textContent=obstacles.length
+    ? obstacles.slice(0,3).map(x=>`${x.class} ${x.position}, ${x.distance}`).join(" • ")
+    : "No structural obstacle detected.";
+  document.getElementById("sceneNote").textContent=scene.weather_note||"Walls, doors and terrain are visual estimates from the current frame.";
 }
 
 async function toggleCamera(){
@@ -378,6 +407,19 @@ function drawDetections(detections){
     ctx.fillStyle=color; ctx.fillRect(x,Math.max(0,y-24),tw,24);
     ctx.fillStyle="#06101c"; ctx.fillText(label,x+7,Math.max(16,y-8));
   }
+  const structural=lastScene?.structural_detections||[];
+  for(const det of structural){
+    const [x1,y1,x2,y2]=det.box;
+    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
+    ctx.save();
+    ctx.setLineDash([6,4]); ctx.strokeStyle="#ffffff"; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    const label=`${det.class} • ${det.position}`;
+    ctx.font="600 11px system-ui";
+    const tw=ctx.measureText(label).width+12;
+    ctx.fillStyle="rgba(0,0,0,.75)"; ctx.fillRect(x,Math.max(0,y-22),tw,22);
+    ctx.fillStyle="#ffffff"; ctx.fillText(label,x+6,Math.max(15,y-7));
+    ctx.restore();
+  }
 }
 
 overlay.addEventListener("click", e=>{
@@ -488,7 +530,7 @@ function describeScene(){
 
 async function resetSession(){
   await fetch("/reset-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
-  latestDetections=[];drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
+  latestDetections=[];lastScene=null;updateScene({});drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
 }
 
 async function refreshPanels(){
