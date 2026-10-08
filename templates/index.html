@@ -1,485 +1,182 @@
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-    <title>Vaishu AI Vision Assistant</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, Helvetica, sans-serif;
-            background: #0b1020;
-            color: #ffffff;
-        }
-
-        header {
-            padding: 18px 24px;
-            background: #111827;
-            border-bottom: 1px solid #293244;
-        }
-
-        header h1 {
-            margin: 0;
-            font-size: 24px;
-        }
-
-        header p {
-            margin: 6px 0 0;
-            color: #9ca3af;
-        }
-
-        .container {
-            max-width: 1400px;
-            margin: auto;
-            padding: 20px;
-        }
-
-        .camera-panel {
-            position: relative;
-            width: 100%;
-            background: #000;
-            border-radius: 16px;
-            overflow: hidden;
-            border: 2px solid #374151;
-            min-height: 400px;
-        }
-
-        #video {
-            display: block;
-            width: 100%;
-            height: auto;
-            min-height: 400px;
-            object-fit: cover;
-            background: #000;
-        }
-
-        #overlay {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-        }
-
-        .camera-status {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            background: rgba(0,0,0,.75);
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-weight: bold;
-            z-index: 5;
-        }
-
-        .controls {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin: 15px 0;
-        }
-
-        button {
-            border: 0;
-            padding: 11px 18px;
-            border-radius: 9px;
-            cursor: pointer;
-            font-weight: bold;
-            background: #2563eb;
-            color: white;
-        }
-
-        button:hover {
-            opacity: .9;
-        }
-
-        button.danger {
-            background: #dc2626;
-        }
-
-        button.secondary {
-            background: #374151;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .card {
-            background: #111827;
-            border: 1px solid #293244;
-            border-radius: 14px;
-            padding: 16px;
-        }
-
-        .card h2 {
-            margin-top: 0;
-            font-size: 18px;
-        }
-
-        .status {
-            font-size: 15px;
-            line-height: 1.6;
-            color: #d1d5db;
-        }
-
-        .detection {
-            padding: 10px;
-            margin-bottom: 8px;
-            background: #1f2937;
-            border-radius: 8px;
-        }
-
-        .detection strong {
-            color: #60a5fa;
-        }
-
-        .scene {
-            color: #d1d5db;
-            line-height: 1.6;
-        }
-
-        .alert {
-            margin-top: 10px;
-            padding: 10px;
-            background: #7f1d1d;
-            border-radius: 8px;
-            font-weight: bold;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin-top: 15px;
-        }
-
-        .stat {
-            background: #1f2937;
-            padding: 12px;
-            border-radius: 10px;
-            text-align: center;
-        }
-
-        .stat-value {
-            font-size: 22px;
-            font-weight: bold;
-            margin-top: 4px;
-        }
-
-        #cameraError {
-            display: none;
-            position: absolute;
-            inset: 0;
-            background: rgba(0,0,0,.92);
-            z-index: 10;
-            padding: 30px;
-            text-align: center;
-        }
-
-        #cameraError h2 {
-            margin-top: 80px;
-        }
-
-        #cameraError p {
-            color: #d1d5db;
-            line-height: 1.6;
-        }
-
-        #labelPanel {
-            display: none;
-            margin-top: 15px;
-            padding: 15px;
-            background: #172033;
-            border-radius: 10px;
-        }
-
-        #labelInput {
-            padding: 10px;
-            border-radius: 7px;
-            border: 1px solid #4b5563;
-            background: #111827;
-            color: white;
-            width: 60%;
-        }
-
-        @media (max-width: 800px) {
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<header>
-    <h1>Vaishu AI Vision Assistant</h1>
-    <p>Automatic camera vision, object detection and scene navigation</p>
-</header>
-
-<div class="container">
-
-    <div class="camera-panel">
-
-        <video
-            id="video"
-            autoplay
-            muted
-            playsinline
-        ></video>
-
-        <canvas id="overlay"></canvas>
-
-        <div class="camera-status" id="cameraStatus">
-            Requesting camera access...
-        </div>
-
-        <div id="cameraError">
-            <h2>Camera Access Required</h2>
-            <p id="cameraErrorText">
-                Vaishu needs permission to use your camera.
-            </p>
-
-            <button onclick="startCamera()">
-                Allow Camera
-            </button>
-        </div>
-
-    </div>
-
-    <canvas id="captureCanvas" style="display:none;"></canvas>
-
-    <div class="controls">
-
-        <button onclick="startCamera()">
-            Camera
-        </button>
-
-        <button
-            class="danger"
-            onclick="stopCamera()"
-        >
-            Stop Camera
-        </button>
-
-        <button
-            class="secondary"
-            onclick="resetSession()"
-        >
-            Reset Detection Session
-        </button>
-
-        <button
-            class="secondary"
-            onclick="describeScene()"
-        >
-            Describe Scene
-        </button>
-
-    </div>
-
-    <div class="stats">
-
-        <div class="stat">
-            Objects
-            <div
-                class="stat-value"
-                id="objectCount"
-            >0</div>
-        </div>
-
-        <div class="stat">
-            New
-            <div
-                class="stat-value"
-                id="newCount"
-            >0</div>
-        </div>
-
-        <div class="stat">
-            Memory
-            <div
-                class="stat-value"
-                id="memoryCount"
-            >0</div>
-        </div>
-
-        <div class="stat">
-            FPS
-            <div
-                class="stat-value"
-                id="fps"
-            >0</div>
-        </div>
-
-    </div>
-
-    <div class="grid">
-
-        <div class="card">
-            <h2>Vaishu Navigation</h2>
-            <div
-                id="navigation"
-                class="status"
-            >
-                Starting camera...
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>Scene Analysis</h2>
-
-            <div
-                id="scene"
-                class="scene"
-            >
-                Waiting for camera...
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>Detected Objects</h2>
-
-            <div id="detections">
-                No objects detected yet.
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>System Status</h2>
-
-            <div
-                id="systemStatus"
-                class="status"
-            >
-                Initializing...
-            </div>
-        </div>
-
-    </div>
-
-    <div id="labelPanel">
-
-        <strong>Teach Vaishu</strong>
-
-        <p>
-            Vaishu found an object that needs a name.
-        </p>
-
-        <input
-            id="labelInput"
-            placeholder="Enter object name"
-        >
-
-        <button onclick="teachObject()">
-            Teach Vaishu
-        </button>
-
-    </div>
-
-</div>
-
 <script>
 
 const video = document.getElementById("video");
 const overlay = document.getElementById("overlay");
 const overlayCtx = overlay.getContext("2d");
 
-const captureCanvas =
-    document.getElementById("captureCanvas");
-
-const captureCtx =
-    captureCanvas.getContext("2d");
+const captureCanvas = document.getElementById("captureCanvas");
+const captureCtx = captureCanvas.getContext("2d");
 
 let stream = null;
 let scanning = false;
 let detectionTimer = null;
-
 let currentUser = "Guest";
-
 let currentDetections = [];
-
-let lastDetectionTime = 0;
-
 let detectionInProgress = false;
-
 let pendingTrackId = null;
 
 let speechQueue = [];
 let speaking = false;
 
+let cameras = [];
+let selectedCameraId = "";
+let cameraStarting = false;
 
-/* ---------------------------------------------------------
-   Camera
---------------------------------------------------------- */
 
-async function startCamera() {
+/* =========================================================
+   CAMERA INITIALIZATION
+========================================================= */
+
+async function startCamera(cameraId = "") {
+
+    if (cameraStarting) {
+        return;
+    }
+
+    cameraStarting = true;
 
     try {
 
-        updateCameraStatus(
-            "Requesting camera permission..."
-        );
+        updateCameraStatus("REQUESTING CAMERA PERMISSION...");
+
+        hideCameraError();
 
         if (!navigator.mediaDevices ||
             !navigator.mediaDevices.getUserMedia) {
 
             throw new Error(
-                "This browser does not support camera access."
+                "Camera API is unavailable. Open Vaishu using the HTTPS Codespaces URL or localhost."
             );
         }
 
-        if (stream) {
-            stopCamera();
+
+        /* ---------------------------------------------
+           Stop previous camera
+        --------------------------------------------- */
+
+        stopCamera(false);
+
+
+        /* ---------------------------------------------
+           First request permission.
+           Do NOT force environment camera.
+        --------------------------------------------- */
+
+        let constraints;
+
+        if (cameraId) {
+
+            constraints = {
+                video: {
+                    deviceId: {
+                        exact: cameraId
+                    },
+                    width: {
+                        ideal: 1280
+                    },
+                    height: {
+                        ideal: 720
+                    }
+                },
+                audio: false
+            };
+
+        } else {
+
+            constraints = {
+                video: {
+                    width: {
+                        ideal: 1280
+                    },
+                    height: {
+                        ideal: 720
+                    }
+                },
+                audio: false
+            };
+
         }
 
-        stream = await navigator.mediaDevices.getUserMedia({
 
-            video: {
-                facingMode: {
-                    ideal: "environment"
-                },
+        updateCameraStatus(
+            "PLEASE ALLOW CAMERA ACCESS..."
+        );
 
-                width: {
-                    ideal: 1280
-                },
 
-                height: {
-                    ideal: 720
-                }
-            },
+        stream =
+            await navigator.mediaDevices.getUserMedia(
+                constraints
+            );
 
-            audio: false
 
-        });
+        /* ---------------------------------------------
+           Attach stream
+        --------------------------------------------- */
 
         video.srcObject = stream;
 
+
+        await new Promise(resolve => {
+
+            if (video.readyState >= 2) {
+                resolve();
+                return;
+            }
+
+            video.onloadedmetadata = () => {
+                resolve();
+            };
+
+        });
+
+
         await video.play();
 
-        document.getElementById(
-            "cameraError"
-        ).style.display = "none";
+
+        /* ---------------------------------------------
+           Get camera list AFTER permission
+        --------------------------------------------- */
+
+        await loadCameras();
+
+
+        /* ---------------------------------------------
+           Determine current camera
+        --------------------------------------------- */
+
+        const tracks =
+            stream.getVideoTracks();
+
+        if (tracks.length) {
+
+            const settings =
+                tracks[0].getSettings();
+
+            selectedCameraId =
+                settings.deviceId || "";
+
+        }
+
+
+        updateCameraSelector();
+
+
+        /* ---------------------------------------------
+           Camera ON
+        --------------------------------------------- */
+
+        hideCameraError();
 
         updateCameraStatus(
             "CAMERA ON — VAISHU IS SCANNING"
         );
+
+        document.getElementById(
+            "systemStatus"
+        ).textContent =
+            "Camera connected successfully.\n" +
+            "Automatic vision scanning is active.";
+
 
         scanning = true;
 
@@ -489,19 +186,31 @@ async function startCamera() {
 
     catch (error) {
 
-        console.error(error);
+        console.error(
+            "CAMERA ERROR:",
+            error
+        );
 
         scanning = false;
 
-        document.getElementById(
-            "cameraError"
-        ).style.display = "block";
+        if (stream) {
 
-        document.getElementById(
-            "cameraErrorText"
-        ).textContent =
-            "Camera could not be started: " +
-            error.message;
+            stream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            stream = null;
+
+        }
+
+        video.srcObject = null;
+
+
+        let message =
+            getCameraErrorMessage(error);
+
+
+        showCameraError(message);
 
         updateCameraStatus(
             "CAMERA ACCESS FAILED"
@@ -509,24 +218,175 @@ async function startCamera() {
 
     }
 
+    finally {
+
+        cameraStarting = false;
+
+    }
+
 }
 
 
-/* ---------------------------------------------------------
-   Stop camera
---------------------------------------------------------- */
+/* =========================================================
+   LOAD ALL CAMERAS
+========================================================= */
 
-function stopCamera() {
+async function loadCameras() {
+
+    try {
+
+        const devices =
+            await navigator.mediaDevices.enumerateDevices();
+
+        cameras =
+            devices.filter(
+                device =>
+                    device.kind === "videoinput"
+            );
+
+
+        console.log(
+            "Available cameras:",
+            cameras
+        );
+
+
+        updateCameraSelector();
+
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Could not enumerate cameras:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   CAMERA SELECTOR
+========================================================= */
+
+function updateCameraSelector() {
+
+    const selector =
+        document.getElementById(
+            "cameraSelect"
+        );
+
+    if (!selector) {
+        return;
+    }
+
+
+    selector.innerHTML = "";
+
+
+    if (!cameras.length) {
+
+        const option =
+            document.createElement("option");
+
+        option.textContent =
+            "No cameras detected";
+
+        option.value = "";
+
+        selector.appendChild(option);
+
+        return;
+    }
+
+
+    cameras.forEach(
+        (camera, index) => {
+
+            const option =
+                document.createElement("option");
+
+            option.value =
+                camera.deviceId;
+
+            option.textContent =
+                camera.label ||
+                `Camera ${index + 1}`;
+
+            if (
+                camera.deviceId ===
+                selectedCameraId
+            ) {
+
+                option.selected = true;
+
+            }
+
+            selector.appendChild(option);
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   USER SELECTED CAMERA
+========================================================= */
+
+async function changeCamera() {
+
+    const selector =
+        document.getElementById(
+            "cameraSelect"
+        );
+
+    if (!selector) {
+        return;
+    }
+
+    const cameraId =
+        selector.value;
+
+    if (!cameraId) {
+        return;
+    }
+
+    selectedCameraId =
+        cameraId;
+
+    updateCameraStatus(
+        "SWITCHING CAMERA..."
+    );
+
+    await startCamera(
+        cameraId
+    );
+
+}
+
+
+/* =========================================================
+   STOP CAMERA
+========================================================= */
+
+function stopCamera(updateStatus = true) {
 
     scanning = false;
 
     if (detectionTimer) {
 
-        clearTimeout(detectionTimer);
+        clearTimeout(
+            detectionTimer
+        );
 
         detectionTimer = null;
 
     }
+
 
     if (stream) {
 
@@ -538,18 +398,24 @@ function stopCamera() {
 
     }
 
+
     video.srcObject = null;
 
-    updateCameraStatus(
-        "CAMERA OFF"
-    );
+
+    if (updateStatus) {
+
+        updateCameraStatus(
+            "CAMERA OFF"
+        );
+
+    }
 
 }
 
 
-/* ---------------------------------------------------------
-   Start automatic scanning
---------------------------------------------------------- */
+/* =========================================================
+   AUTOMATIC SCANNING
+========================================================= */
 
 function startScanning() {
 
@@ -557,47 +423,59 @@ function startScanning() {
         return;
     }
 
+
     if (video.readyState < 2) {
 
         setTimeout(
             startScanning,
-            500
+            300
         );
 
         return;
+
     }
+
 
     sendFrame();
 
 }
 
 
-/* ---------------------------------------------------------
-   Send camera frame to Flask
---------------------------------------------------------- */
+/* =========================================================
+   SEND FRAME TO FLASK
+========================================================= */
 
 async function sendFrame() {
 
-    if (!scanning ||
-        detectionInProgress) {
+    if (
+        !scanning ||
+        detectionInProgress
+    ) {
 
         scheduleNextFrame();
 
         return;
+
     }
 
-    if (video.videoWidth <= 0 ||
-        video.videoHeight <= 0) {
+
+    if (
+        video.videoWidth <= 0 ||
+        video.videoHeight <= 0
+    ) {
 
         scheduleNextFrame();
 
         return;
+
     }
+
 
     detectionInProgress = true;
 
     const startTime =
         performance.now();
+
 
     try {
 
@@ -607,6 +485,7 @@ async function sendFrame() {
         captureCanvas.height =
             video.videoHeight;
 
+
         captureCtx.drawImage(
             video,
             0,
@@ -614,6 +493,7 @@ async function sendFrame() {
             captureCanvas.width,
             captureCanvas.height
         );
+
 
         const blob =
             await new Promise(resolve => {
@@ -626,6 +506,7 @@ async function sendFrame() {
 
             });
 
+
         if (!blob) {
 
             throw new Error(
@@ -634,8 +515,10 @@ async function sendFrame() {
 
         }
 
+
         const formData =
             new FormData();
+
 
         formData.append(
             "frame",
@@ -643,10 +526,12 @@ async function sendFrame() {
             "camera.jpg"
         );
 
+
         formData.append(
             "user",
             currentUser
         );
+
 
         const response =
             await fetch(
@@ -657,11 +542,21 @@ async function sendFrame() {
                 }
             );
 
+
+        if (!response.ok) {
+
+            throw new Error(
+                `Server returned HTTP ${response.status}`
+            );
+
+        }
+
+
         const data =
             await response.json();
 
-        if (!response.ok ||
-            !data.success) {
+
+        if (!data.success) {
 
             throw new Error(
                 data.error ||
@@ -670,11 +565,16 @@ async function sendFrame() {
 
         }
 
+
         const elapsed =
             performance.now() -
             startTime;
 
-        updateUI(data, elapsed);
+
+        updateUI(
+            data,
+            elapsed
+        );
 
     }
 
@@ -684,6 +584,7 @@ async function sendFrame() {
             "Detection error:",
             error
         );
+
 
         document.getElementById(
             "systemStatus"
@@ -695,7 +596,8 @@ async function sendFrame() {
 
     finally {
 
-        detectionInProgress = false;
+        detectionInProgress =
+            false;
 
         scheduleNextFrame();
 
@@ -704,15 +606,16 @@ async function sendFrame() {
 }
 
 
-/* ---------------------------------------------------------
-   Schedule next detection
---------------------------------------------------------- */
+/* =========================================================
+   NEXT FRAME
+========================================================= */
 
 function scheduleNextFrame() {
 
     if (!scanning) {
         return;
     }
+
 
     detectionTimer =
         setTimeout(
@@ -723,41 +626,53 @@ function scheduleNextFrame() {
 }
 
 
-/* ---------------------------------------------------------
-   Update interface
---------------------------------------------------------- */
+/* =========================================================
+   UPDATE UI
+========================================================= */
 
-function updateUI(data, elapsed) {
+function updateUI(
+    data,
+    elapsed
+) {
 
     currentDetections =
         data.detections || [];
 
+
     drawDetections(
         currentDetections
     );
+
 
     document.getElementById(
         "objectCount"
     ).textContent =
         currentDetections.length;
 
+
     document.getElementById(
         "newCount"
     ).textContent =
         data.new_detections_count || 0;
+
 
     document.getElementById(
         "memoryCount"
     ).textContent =
         data.total_learned || 0;
 
+
     document.getElementById(
         "fps"
     ).textContent =
         Math.round(
             1000 /
-            Math.max(elapsed, 1)
+            Math.max(
+                elapsed,
+                1
+            )
         );
+
 
     document.getElementById(
         "navigation"
@@ -765,34 +680,57 @@ function updateUI(data, elapsed) {
         data.navigation ||
         "Scanning...";
 
+
     updateScene(data);
+
 
     document.getElementById(
         "systemStatus"
     ).innerHTML =
+
+        "Camera: <strong>ONLINE</strong><br>" +
+
         "Vision model: " +
-        escapeHtml(data.model || "Unknown") +
+        escapeHtml(
+            data.model ||
+            "Unknown"
+        ) +
         "<br>" +
+
         "Scene model: " +
-        escapeHtml(data.scene_model || "Unknown") +
+        escapeHtml(
+            data.scene_model ||
+            "Unknown"
+        ) +
         "<br>" +
+
         "Inference: " +
         escapeHtml(
-            String(data.inference_ms || 0)
+            String(
+                data.inference_ms ||
+                0
+            )
         ) +
         " ms<br>" +
+
         "Active tracks: " +
         escapeHtml(
-            String(data.active_tracks || 0)
+            String(
+                data.active_tracks ||
+                0
+            )
         );
+
 
     renderDetections(
         currentDetections
     );
 
+
     handleNewDetections(
         data.new_detections || []
     );
+
 
     handleLabelRequests(
         data.needs_label || []
@@ -801,9 +739,9 @@ function updateUI(data, elapsed) {
 }
 
 
-/* ---------------------------------------------------------
-   Scene
---------------------------------------------------------- */
+/* =========================================================
+   SCENE
+========================================================= */
 
 function updateScene(data) {
 
@@ -811,6 +749,7 @@ function updateScene(data) {
         data.scene || {};
 
     let html = "";
+
 
     html +=
         "<strong>Environment:</strong> " +
@@ -820,7 +759,9 @@ function updateScene(data) {
             "unknown"
         );
 
+
     html += "<br>";
+
 
     html +=
         "<strong>Weather:</strong> " +
@@ -830,7 +771,9 @@ function updateScene(data) {
             "unknown"
         );
 
+
     html += "<br>";
+
 
     html +=
         "<strong>Terrain:</strong> " +
@@ -840,7 +783,9 @@ function updateScene(data) {
             "unknown"
         );
 
+
     html += "<br>";
+
 
     html +=
         "<strong>Time:</strong> " +
@@ -850,7 +795,9 @@ function updateScene(data) {
             "unknown"
         );
 
+
     html += "<br><br>";
+
 
     html +=
         escapeHtml(
@@ -858,6 +805,7 @@ function updateScene(data) {
             scene.description ||
             "Analyzing scene..."
         );
+
 
     if (
         scene.front_obstacles &&
@@ -868,6 +816,7 @@ function updateScene(data) {
             '<div class="alert">' +
             "<strong>Navigation Alert</strong><br>";
 
+
         scene.front_obstacles
             .slice(0, 5)
             .forEach(item => {
@@ -875,47 +824,54 @@ function updateScene(data) {
                 html +=
                     escapeHtml(
                         item.display_class ||
-                        item.class
+                        item.class ||
+                        ""
                     ) +
                     " — " +
                     escapeHtml(
-                        item.position || ""
+                        item.position ||
+                        ""
                     ) +
                     " — " +
                     escapeHtml(
-                        item.distance || ""
+                        item.distance ||
+                        ""
                     ) +
                     "<br>";
 
             });
 
+
         html += "</div>";
 
     }
 
+
     document.getElementById(
         "scene"
-    ).innerHTML = html;
+    ).innerHTML =
+        html;
 
 }
 
 
-/* ---------------------------------------------------------
-   Draw bounding boxes
---------------------------------------------------------- */
+/* =========================================================
+   DRAW DETECTIONS
+========================================================= */
 
 function drawDetections(
     detections
 ) {
 
-    const rect =
-        video.getBoundingClientRect();
-
     overlay.width =
-        video.videoWidth || 1280;
+        video.videoWidth ||
+        1280;
+
 
     overlay.height =
-        video.videoHeight || 720;
+        video.videoHeight ||
+        720;
+
 
     overlayCtx.clearRect(
         0,
@@ -924,12 +880,14 @@ function drawDetections(
         overlay.height
     );
 
+
     detections.forEach(
         det => {
 
             if (!det.box) {
                 return;
             }
+
 
             const [
                 x1,
@@ -938,22 +896,30 @@ function drawDetections(
                 y2
             ] = det.box;
 
+
             const px1 =
-                x1 * overlay.width;
+                x1 *
+                overlay.width;
 
             const py1 =
-                y1 * overlay.height;
+                y1 *
+                overlay.height;
 
             const px2 =
-                x2 * overlay.width;
+                x2 *
+                overlay.width;
 
             const py2 =
-                y2 * overlay.height;
+                y2 *
+                overlay.height;
+
 
             overlayCtx.strokeStyle =
                 "#00ff88";
 
-            overlayCtx.lineWidth = 3;
+            overlayCtx.lineWidth =
+                3;
+
 
             overlayCtx.strokeRect(
                 px1,
@@ -962,8 +928,10 @@ function drawDetections(
                 py2 - py1
             );
 
+
             overlayCtx.fillStyle =
-                "rgba(0,0,0,.7)";
+                "rgba(0,0,0,.75)";
+
 
             overlayCtx.fillRect(
                 px1,
@@ -978,17 +946,21 @@ function drawDetections(
                 28
             );
 
+
             overlayCtx.fillStyle =
                 "#ffffff";
+
 
             overlayCtx.font =
                 "bold 16px Arial";
 
+
             const label =
-                det.class +
+                (det.class || "object") +
                 " " +
-                det.confidence_percent +
+                (det.confidence_percent || 0) +
                 "%";
+
 
             overlayCtx.fillText(
                 label,
@@ -1005,9 +977,9 @@ function drawDetections(
 }
 
 
-/* ---------------------------------------------------------
-   Detection list
---------------------------------------------------------- */
+/* =========================================================
+   DETECTION LIST
+========================================================= */
 
 function renderDetections(
     detections
@@ -1018,15 +990,19 @@ function renderDetections(
             "detections"
         );
 
+
     if (!detections.length) {
 
         container.innerHTML =
             "No objects detected yet.";
 
         return;
+
     }
 
+
     container.innerHTML = "";
+
 
     detections.forEach(
         det => {
@@ -1036,46 +1012,56 @@ function renderDetections(
                     "div"
                 );
 
+
             div.className =
                 "detection";
 
+
             div.innerHTML =
+
                 "<strong>" +
                 escapeHtml(
-                    det.class
+                    det.class ||
+                    "object"
                 ) +
                 "</strong><br>" +
 
                 "Confidence: " +
                 escapeHtml(
                     String(
-                        det.confidence_percent
+                        det.confidence_percent ||
+                        0
                     )
                 ) +
                 "%<br>" +
 
                 "Color: " +
                 escapeHtml(
-                    det.color
+                    det.color ||
+                    "unknown"
                 ) +
                 "<br>" +
 
                 "Position: " +
                 escapeHtml(
-                    det.position
+                    det.position ||
+                    "unknown"
                 ) +
                 "<br>" +
 
                 "Distance: " +
                 escapeHtml(
-                    det.distance
+                    det.distance ||
+                    "unknown"
                 ) +
                 "<br>" +
 
                 "Size: " +
                 escapeHtml(
-                    det.size
+                    det.size ||
+                    "unknown"
                 );
+
 
             container.appendChild(
                 div
@@ -1087,9 +1073,9 @@ function renderDetections(
 }
 
 
-/* ---------------------------------------------------------
-   Voice
---------------------------------------------------------- */
+/* =========================================================
+   SPEECH
+========================================================= */
 
 function handleNewDetections(
     detections
@@ -1114,9 +1100,14 @@ function handleNewDetections(
 
 function speak(text) {
 
-    if (!("speechSynthesis" in window)) {
+    if (
+        !("speechSynthesis" in window)
+    ) {
+
         return;
+
     }
+
 
     speechQueue.push(text);
 
@@ -1131,24 +1122,36 @@ function processSpeech() {
         speaking ||
         !speechQueue.length
     ) {
+
         return;
+
     }
 
+
     speaking = true;
+
 
     const utterance =
         new SpeechSynthesisUtterance(
             speechQueue.shift()
         );
 
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
-    utterance.volume = 1.0;
+
+    utterance.rate =
+        1.0;
+
+    utterance.pitch =
+        1.0;
+
+    utterance.volume =
+        1.0;
+
 
     utterance.onend =
         () => {
 
-            speaking = false;
+            speaking =
+                false;
 
             setTimeout(
                 processSpeech,
@@ -1157,6 +1160,18 @@ function processSpeech() {
 
         };
 
+
+    utterance.onerror =
+        () => {
+
+            speaking =
+                false;
+
+            processSpeech();
+
+        };
+
+
     speechSynthesis.speak(
         utterance
     );
@@ -1164,9 +1179,9 @@ function processSpeech() {
 }
 
 
-/* ---------------------------------------------------------
-   Teaching
---------------------------------------------------------- */
+/* =========================================================
+   TEACH VAISHU
+========================================================= */
 
 function handleLabelRequests(
     requests
@@ -1176,13 +1191,16 @@ function handleLabelRequests(
         return;
     }
 
+
     pendingTrackId =
         requests[0].track_id;
+
 
     document.getElementById(
         "labelPanel"
     ).style.display =
         "block";
+
 
     speak(
         "I found an object that needs your name."
@@ -1198,14 +1216,20 @@ async function teachObject() {
             "labelInput"
         );
 
+
     const label =
         labelInput.value.trim();
 
-    if (!label ||
-        !pendingTrackId) {
+
+    if (
+        !label ||
+        !pendingTrackId
+    ) {
 
         return;
+
     }
+
 
     try {
 
@@ -1215,44 +1239,53 @@ async function teachObject() {
         captureCanvas.height =
             video.videoHeight;
 
+
         captureCtx.drawImage(
             video,
             0,
             0
         );
 
+
         const blob =
-            await new Promise(resolve =>
-                captureCanvas.toBlob(
-                    resolve,
-                    "image/jpeg",
-                    0.9
-                )
+            await new Promise(
+                resolve =>
+                    captureCanvas.toBlob(
+                        resolve,
+                        "image/jpeg",
+                        0.9
+                    )
             );
+
 
         const formData =
             new FormData();
+
 
         formData.append(
             "user",
             currentUser
         );
 
+
         formData.append(
             "track_id",
             pendingTrackId
         );
+
 
         formData.append(
             "label",
             label
         );
 
+
         formData.append(
             "frame",
             blob,
             "training.jpg"
         );
+
 
         const response =
             await fetch(
@@ -1263,8 +1296,10 @@ async function teachObject() {
                 }
             );
 
+
         const result =
             await response.json();
+
 
         if (!result.success) {
 
@@ -1274,14 +1309,20 @@ async function teachObject() {
 
         }
 
+
         speak(
             "Learned this object as " +
             label
         );
 
-        labelInput.value = "";
 
-        pendingTrackId = null;
+        labelInput.value =
+            "";
+
+
+        pendingTrackId =
+            null;
+
 
         document.getElementById(
             "labelPanel"
@@ -1302,9 +1343,9 @@ async function teachObject() {
 }
 
 
-/* ---------------------------------------------------------
-   Reset session
---------------------------------------------------------- */
+/* =========================================================
+   RESET SESSION
+========================================================= */
 
 async function resetSession() {
 
@@ -1321,10 +1362,13 @@ async function resetSession() {
                 },
 
                 body: JSON.stringify({
-                    user: currentUser
+                    user:
+                        currentUser
                 })
+
             }
         );
+
 
         speak(
             "Detection session reset."
@@ -1334,16 +1378,18 @@ async function resetSession() {
 
     catch (error) {
 
-        console.error(error);
+        console.error(
+            error
+        );
 
     }
 
 }
 
 
-/* ---------------------------------------------------------
-   Describe scene
---------------------------------------------------------- */
+/* =========================================================
+   DESCRIBE SCENE
+========================================================= */
 
 async function describeScene() {
 
@@ -1354,7 +1400,9 @@ async function describeScene() {
         );
 
         return;
+
     }
+
 
     try {
 
@@ -1373,11 +1421,14 @@ async function describeScene() {
                         detections:
                             currentDetections
                     })
+
                 }
             );
 
+
         const data =
             await response.json();
+
 
         if (data.description) {
 
@@ -1391,16 +1442,18 @@ async function describeScene() {
 
     catch (error) {
 
-        console.error(error);
+        console.error(
+            error
+        );
 
     }
 
 }
 
 
-/* ---------------------------------------------------------
-   Camera status
---------------------------------------------------------- */
+/* =========================================================
+   CAMERA STATUS
+========================================================= */
 
 function updateCameraStatus(
     message
@@ -1414,27 +1467,169 @@ function updateCameraStatus(
 }
 
 
-/* ---------------------------------------------------------
-   Escape HTML
---------------------------------------------------------- */
+/* =========================================================
+   CAMERA ERROR
+========================================================= */
 
-function escapeHtml(
-    value
+function showCameraError(
+    message
 ) {
 
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
+    document.getElementById(
+        "cameraError"
+    ).style.display =
+        "block";
+
+
+    document.getElementById(
+        "cameraErrorText"
+    ).innerHTML =
+        escapeHtml(
+            message
+        ) +
+        "<br><br>" +
+
+        "<strong>Browser:</strong> " +
+        escapeHtml(
+            navigator.userAgent
+        ) +
+
+        "<br><br>" +
+
+        "<strong>Secure connection:</strong> " +
+        (
+            window.isSecureContext
+                ? "YES"
+                : "NO"
+        );
 
 }
 
 
-/* ---------------------------------------------------------
-   Automatic startup
---------------------------------------------------------- */
+function hideCameraError() {
+
+    document.getElementById(
+        "cameraError"
+    ).style.display =
+        "none";
+
+}
+
+
+/* =========================================================
+   CAMERA ERROR MESSAGE
+========================================================= */
+
+function getCameraErrorMessage(
+    error
+) {
+
+    if (
+        error.name ===
+        "NotAllowedError"
+    ) {
+
+        return (
+            "Camera permission was denied. " +
+            "Click the camera/lock icon in your browser address bar, " +
+            "set Camera to Allow, then reload this page."
+        );
+
+    }
+
+
+    if (
+        error.name ===
+        "NotFoundError"
+    ) {
+
+        return (
+            "No camera was found on this computer."
+        );
+
+    }
+
+
+    if (
+        error.name ===
+        "NotReadableError"
+    ) {
+
+        return (
+            "The camera is already being used by another application. " +
+            "Close Teams, Zoom, Camera, OBS, or another application using the webcam."
+        );
+
+    }
+
+
+    if (
+        error.name ===
+        "OverconstrainedError"
+    ) {
+
+        return (
+            "The selected camera cannot satisfy the requested settings. " +
+            "Try selecting another camera."
+        );
+
+    }
+
+
+    if (
+        !window.isSecureContext
+    ) {
+
+        return (
+            "The browser is blocking camera access because this page is not using a secure connection. " +
+            "Open the HTTPS forwarded Codespaces URL."
+        );
+
+    }
+
+
+    return (
+        error.message ||
+        "Unknown camera error."
+    );
+
+}
+
+
+/* =========================================================
+   ESCAPE HTML
+========================================================= */
+
+function escapeHtml(value) {
+
+    return String(value)
+        .replaceAll(
+            "&",
+            "&amp;"
+        )
+        .replaceAll(
+            "<",
+            "&lt;"
+        )
+        .replaceAll(
+            ">",
+            "&gt;"
+        )
+        .replaceAll(
+            '"',
+            "&quot;"
+        )
+        .replaceAll(
+            "'",
+            "&#039;"
+        );
+
+}
+
+
+/* =========================================================
+   INITIALIZE SESSION + CAMERA
+========================================================= */
 
 window.addEventListener(
     "load",
@@ -1457,16 +1652,20 @@ window.addEventListener(
                             name: "Guest",
                             permanent: false
                         })
+
                     }
                 );
+
 
             const data =
                 await response.json();
 
+
             if (data.success) {
 
                 currentUser =
-                    data.user || "Guest";
+                    data.user ||
+                    "Guest";
 
             }
 
@@ -1481,19 +1680,40 @@ window.addEventListener(
 
         }
 
+
         /*
-         * IMPORTANT:
-         * Start camera automatically.
+         * Automatically request camera.
          */
-        startCamera();
+
+        await startCamera();
 
     }
 );
 
 
-/* ---------------------------------------------------------
-   Handle page visibility
---------------------------------------------------------- */
+/* =========================================================
+   CAMERA DEVICE CHANGED
+========================================================= */
+
+if (
+    navigator.mediaDevices
+) {
+
+    navigator.mediaDevices.addEventListener(
+        "devicechange",
+        async () => {
+
+            await loadCameras();
+
+        }
+    );
+
+}
+
+
+/* =========================================================
+   VISIBILITY
+========================================================= */
 
 document.addEventListener(
     "visibilitychange",
@@ -1501,17 +1721,14 @@ document.addEventListener(
 
         if (
             document.visibilityState ===
-            "visible"
+            "visible" &&
+            stream &&
+            video.paused
         ) {
 
-            if (
-                !stream &&
-                !scanning
-            ) {
-
-                startCamera();
-
-            }
+            video.play().catch(
+                console.error
+            );
 
         }
 
@@ -1519,7 +1736,3 @@ document.addEventListener(
 );
 
 </script>
-
-</body>
-</html>
-```
