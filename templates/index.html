@@ -63,9 +63,7 @@
     .shortcut{font-size:11px;color:var(--muted);padding:0 14px 14px}
     @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}}
     @media(max-width:600px){.app{padding:10px}header{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}.controls .btn{flex:1}}
-  
-.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 8px}.scene-item{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px}.scene-item b{display:block;font-size:14px}.scene-item span{display:block;color:#8ea0b7;font-size:11px;margin-top:3px}.scene-alert{margin:0 14px 8px;padding:10px;border-radius:10px;background:rgba(255,190,70,.08);border:1px solid rgba(255,190,70,.2);font-size:13px}.scene-panel .muted{padding:0 14px 14px;line-height:1.4}
-</style>
+  </style>
 </head>
 <body>
 <div class="app">
@@ -92,12 +90,20 @@
         <div class="live-badge" id="liveBadge">STANDBY</div>
       </div>
       <div class="controls">
+        <select class="btn" id="cameraSelect" onchange="changeCamera()" aria-label="Select camera">
+          <option value="">Select camera…</option>
+        </select>
+        <button class="btn" onclick="refreshCameras()" title="Refresh available cameras">🔄 Cameras</button>
         <button class="btn primary" id="cameraBtn" onclick="toggleCamera()">Start Camera</button>
         <button class="btn" id="scanBtn" onclick="toggleScanning()" disabled>Start Scanning</button>
         <button class="btn" onclick="toggleVoice()" id="voiceBtn">🔊 Voice On</button>
         <button class="btn" onclick="startListening()" id="askBtn">🎤 Ask Vaishu</button>
         <button class="btn ghost" onclick="describeScene()">Describe Scene</button>
         <button class="btn ghost" onclick="resetSession()">Reset Session</button>
+      </div>
+      <div style="padding:0 14px 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+        <span class="muted">Camera:</span><strong id="cameraName">Not selected</strong>
+        <span class="muted" id="cameraCount"></span>
       </div>
       <div class="shortcut">Tip: click a yellow/unknown detection box to teach Vaishu its name.</div>
     </section>
@@ -111,18 +117,6 @@
           <div class="stat"><b id="statExamples">0</b><span>Training examples</span></div>
           <div class="stat"><b id="statNew">0</b><span>New this session</span></div>
         </div>
-      </section>
-
-      <section class="panel scene-panel">
-        <div class="panel-head"><div class="panel-title">Scene & Navigation</div><div class="panel-meta">Live visual estimate</div></div>
-        <div class="scene-grid">
-          <div class="scene-item"><b id="sceneEnvironment">—</b><span>Environment</span></div>
-          <div class="scene-item"><b id="sceneDayNight">—</b><span>Day / Night</span></div>
-          <div class="scene-item"><b id="sceneWeather">—</b><span>Weather</span></div>
-          <div class="scene-item"><b id="sceneTerrain">—</b><span>Terrain</span></div>
-        </div>
-        <div class="scene-alert" id="sceneAlert">No structural obstacle detected.</div>
-        <div class="muted" id="sceneNote">Walls, doors and terrain are estimated from the camera image. Distance is approximate.</div>
       </section>
 
       <section class="panel">
@@ -196,6 +190,8 @@ const ctx = overlay.getContext("2d");
 const empty = document.getElementById("empty");
 
 let stream = null;
+let currentCameraId = localStorage.getItem("vaishu_camera_id") || "";
+let cameraDevices = [];
 let detecting = false;
 let timer = null;
 let busy = false;
@@ -270,30 +266,27 @@ function updateStats(data){
   document.getElementById("statNew").textContent = data.new_detections_count ?? 0;
   if(data.inference_ms != null) document.getElementById("lastInference").textContent = `${data.inference_ms} ms`;
   if(data.model) document.getElementById("modelInfo").textContent = data.model;
-  if(data.scene) updateScene(data.scene);
-}
-
-function updateScene(scene){
-  lastScene=scene||null;
-  if(!scene) return;
-  document.getElementById("sceneEnvironment").textContent=scene.environment||"—";
-  document.getElementById("sceneDayNight").textContent=scene.day_night||"—";
-  document.getElementById("sceneWeather").textContent=scene.weather||"—";
-  document.getElementById("sceneTerrain").textContent=scene.terrain||"—";
-  const obstacles=scene.front_obstacles||[];
-  document.getElementById("sceneAlert").textContent=obstacles.length
-    ? obstacles.slice(0,3).map(x=>`${x.class} ${x.position}, ${x.distance}`).join(" • ")
-    : "No structural obstacle detected.";
-  document.getElementById("sceneNote").textContent=scene.weather_note||"Walls, doors and terrain are visual estimates from the current frame.";
 }
 
 async function toggleCamera(){
   if(stream){ stopCamera(); return; }
+  await startCamera(currentCameraId);
+}
+
+async function startCamera(deviceId="") {
+  if(!navigator.mediaDevices?.getUserMedia){
+    toast("Camera access is not supported by this browser.");
+    return false;
+  }
+
   try{
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{width:{ideal:1280},height:{ideal:720},facingMode:"user"},
-      audio:false
-    });
+    if(stream) stopCamera();
+
+    const videoConstraints = deviceId
+      ? {deviceId:{exact:deviceId}, width:{ideal:1280}, height:{ideal:720}}
+      : {width:{ideal:1280}, height:{ideal:720}, facingMode:{ideal:"user"}};
+
+    stream = await navigator.mediaDevices.getUserMedia({video:videoConstraints,audio:false});
     video.srcObject = stream;
     await video.play();
     empty.style.display = "none";
@@ -302,16 +295,109 @@ async function toggleCamera(){
     setStatus("Camera ready");
     document.getElementById("liveBadge").textContent = "READY";
     resizeCanvas();
-    log("📷 Camera started.");
+
+    const track = stream.getVideoTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    if(settings.deviceId) {
+      currentCameraId = settings.deviceId;
+      localStorage.setItem("vaishu_camera_id", currentCameraId);
+    }
+
+    await refreshCameras();
+    updateCameraName(track?.label || "Camera");
+    log(`📷 Camera started: ${track?.label || "Camera"}.`);
+    return true;
   }catch(err){
-    toast("Camera access was not granted.");
+    console.error(err);
+    stream = null;
+    video.srcObject = null;
+    document.getElementById("cameraBtn").textContent = "Start Camera";
+    document.getElementById("scanBtn").disabled = true;
+    if(err.name === "NotAllowedError") toast("Camera permission was denied. Allow camera access and try again.");
+    else if(err.name === "NotFoundError") toast("That camera is no longer available.");
+    else if(err.name === "OverconstrainedError") {
+      localStorage.removeItem("vaishu_camera_id");
+      currentCameraId = "";
+      toast("Selected camera is unavailable. Choose another camera.");
+    } else toast(`Camera error: ${err.message}`);
     log(`Camera error: ${err.message}`);
+    return false;
   }
+}
+
+async function refreshCameras(){
+  if(!navigator.mediaDevices?.enumerateDevices){
+    toast("This browser cannot list cameras.");
+    return;
+  }
+
+  try{
+    // Camera labels are often hidden until permission has been granted.
+    if(!stream){
+      try{
+        const temp = await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+        temp.getTracks().forEach(t=>t.stop());
+      }catch(_){}
+    }
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    cameraDevices = devices.filter(d=>d.kind === "videoinput");
+    const select = document.getElementById("cameraSelect");
+    const previous = currentCameraId || select.value;
+    select.innerHTML = "";
+
+    if(!cameraDevices.length){
+      select.add(new Option("No camera found",""));
+      updateCameraName("No camera detected");
+    }else{
+      cameraDevices.forEach((device,index)=>{
+        const label = device.label || `Camera ${index + 1}`;
+        select.add(new Option(label,device.deviceId));
+      });
+      const chosen = cameraDevices.some(d=>d.deviceId === previous) ? previous : cameraDevices[0].deviceId;
+      select.value = chosen;
+      if(!currentCameraId && chosen) currentCameraId = chosen;
+      const active = cameraDevices.find(d=>d.deviceId === currentCameraId);
+      updateCameraName(active?.label || select.options[select.selectedIndex]?.text || "Camera");
+    }
+
+    document.getElementById("cameraCount").textContent = `${cameraDevices.length} camera${cameraDevices.length === 1 ? "" : "s"} available`;
+  }catch(err){
+    log(`Could not list cameras: ${err.message}`);
+  }
+}
+
+async function changeCamera(){
+  const select = document.getElementById("cameraSelect");
+  const deviceId = select.value;
+  if(!deviceId) return;
+
+  currentCameraId = deviceId;
+  localStorage.setItem("vaishu_camera_id", deviceId);
+  const selected = cameraDevices.find(d=>d.deviceId === deviceId);
+  updateCameraName(selected?.label || select.options[select.selectedIndex]?.text || "Camera");
+
+  const wasScanning = detecting;
+  if(stream){
+    if(wasScanning) stopScanning();
+    const started = await startCamera(deviceId);
+    if(started && wasScanning) startScanning();
+  }else{
+    toast(`Selected ${selected?.label || "camera"}.`);
+  }
+}
+
+function updateCameraName(name){
+  document.getElementById("cameraName").textContent = name || "Not selected";
+}
+
+if(navigator.mediaDevices){
+  navigator.mediaDevices.addEventListener?.("devicechange", refreshCameras);
 }
 
 function stopCamera(){
   stopScanning();
-  stream.getTracks().forEach(t=>t.stop());
+  if(stream) stream.getTracks().forEach(t=>t.stop());
   stream = null; video.srcObject = null;
   document.getElementById("cameraBtn").textContent = "Start Camera";
   document.getElementById("scanBtn").disabled = true;
@@ -406,19 +492,6 @@ function drawDetections(detections){
     const tw=ctx.measureText(label).width+14;
     ctx.fillStyle=color; ctx.fillRect(x,Math.max(0,y-24),tw,24);
     ctx.fillStyle="#06101c"; ctx.fillText(label,x+7,Math.max(16,y-8));
-  }
-  const structural=lastScene?.structural_detections||[];
-  for(const det of structural){
-    const [x1,y1,x2,y2]=det.box;
-    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
-    ctx.save();
-    ctx.setLineDash([6,4]); ctx.strokeStyle="#ffffff"; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
-    const label=`${det.class} • ${det.position}`;
-    ctx.font="600 11px system-ui";
-    const tw=ctx.measureText(label).width+12;
-    ctx.fillStyle="rgba(0,0,0,.75)"; ctx.fillRect(x,Math.max(0,y-22),tw,22);
-    ctx.fillStyle="#ffffff"; ctx.fillText(label,x+6,Math.max(15,y-7));
-    ctx.restore();
   }
 }
 
@@ -530,7 +603,7 @@ function describeScene(){
 
 async function resetSession(){
   await fetch("/reset-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
-  latestDetections=[];lastScene=null;updateScene({});drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
+  latestDetections=[];drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
 }
 
 async function refreshPanels(){
@@ -601,8 +674,9 @@ document.getElementById("questionInput").addEventListener("keydown",e=>{if(e.key
 
 window.addEventListener("load",async()=>{
   log("✨ Vaishu initialized.");
+  await refreshCameras();
   await startSession();
-  setStatus("Ready — start the camera.");
+  setStatus("Ready — select a camera and start.");
 });
 </script>
 </body>
