@@ -15,25 +15,22 @@
       color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
     button,input,select{font:inherit}
     button{cursor:pointer}
-    :focus-visible{outline:3px solid var(--warn);outline-offset:2px}
     .app{max-width:1500px;margin:auto;padding:22px}
     header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:18px}
     .brand{display:flex;align-items:center;gap:13px}
     .logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
       background:linear-gradient(135deg,var(--accent),var(--accent2));color:#03121b;font-weight:900;font-size:22px}
     h1{font-size:21px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}
-    .status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;max-width:60%}
-    .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--muted)}
-    .dot.live{background:var(--accent);box-shadow:0 0 14px var(--accent)}
-    .dot.error{background:var(--danger);box-shadow:0 0 14px var(--danger)}
+    .status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+    .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
     .grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,.55fr);gap:18px}
     .panel{background:linear-gradient(180deg,rgba(16,31,51,.94),rgba(10,22,37,.94));
       border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
-    .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .panel-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
     .panel-title{font-weight:750}.panel-meta{font-size:12px;color:var(--muted)}
     .camera-wrap{position:relative;background:#02060b;aspect-ratio:16/10;overflow:hidden}
-    video{width:100%;height:100%;object-fit:cover;display:block}
-    canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+    video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(1)}
+    canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto}
     .camera-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted)}
     .camera-empty strong{display:block;color:var(--text);font-size:18px;margin-bottom:7px}
     .live-badge{position:absolute;top:14px;left:14px;padding:6px 9px;border-radius:99px;background:rgba(0,0,0,.55);
@@ -44,7 +41,6 @@
     .btn.primary{background:linear-gradient(135deg,#1c9f91,#357ee6);border:0}
     .btn.danger{color:#ffdce0;border-color:#6c2934;background:#2a1118}
     .btn.ghost{background:transparent}.btn:disabled{opacity:.45;cursor:not-allowed}
-    .btn.listening{background:#0d6efd;border-color:#0d6efd}
     .side{display:flex;flex-direction:column;gap:18px}
     .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px}
     .stat{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:13px}
@@ -52,32 +48,24 @@
     .feed{max-height:380px;overflow:auto;padding:10px 14px}
     .feed-item{padding:11px 4px;border-bottom:1px solid rgba(255,255,255,.06)}
     .feed-item:last-child{border-bottom:0}.feed-time{font-size:10px;color:#66809e}.feed-main{font-size:13px;margin-top:3px}
-    .drawer{margin-top:18px}.tabs{display:flex;flex-wrap:wrap;gap:5px;padding:10px;border-bottom:1px solid var(--line)}
+    .drawer{margin-top:18px}.tabs{display:flex;gap:5px;padding:10px;border-bottom:1px solid var(--line)}
     .tab{border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px}.tab.active{background:#172b45;color:var(--text)}
     .tab-content{display:none;padding:16px}.tab-content.active{display:block}
     .list{display:grid;gap:9px}.card{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.025)}
-    button.card{width:100%;text-align:left;color:var(--text);font:inherit}
-    button.card:hover{border-color:#3a587b}
     .card-row{display:flex;justify-content:space-between;gap:12px}.muted{color:var(--muted);font-size:12px}
     .modal{position:fixed;inset:0;background:rgba(1,5,10,.75);backdrop-filter:blur(7px);display:none;place-items:center;padding:20px;z-index:50}
     .modal.open{display:grid}.modal-card{width:min(460px,100%);background:#0c1929;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
     .modal h2{margin:0 0 6px}.modal p{color:var(--muted);font-size:13px}.input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#07111f;color:var(--text);outline:none}
     .input:focus{border-color:var(--accent2)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
     .toast{position:fixed;right:22px;bottom:22px;background:#102238;border:1px solid var(--line);padding:12px 15px;border-radius:12px;
-      box-shadow:var(--shadow);display:none;z-index:80;max-width:min(420px,90vw)}.toast.show{display:block}
+      box-shadow:var(--shadow);display:none;z-index:80}.toast.show{display:block}
     .progress{height:7px;background:#06101c;border-radius:99px;overflow:hidden;margin-top:10px}.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
     .shortcut{font-size:11px;color:var(--muted);padding:0 14px 14px}
-
-    .scene-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:rgba(0,0,0,.12)}
-    .scene-strip div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.025)}
-    .scene-strip b{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-    .scene-strip span{display:block;margin-top:3px;font-size:12px;font-weight:650}
-    .scene-alert{padding:10px 14px;color:var(--text);font-size:12px;border-top:1px solid var(--line);min-height:38px}
-    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-    @media(max-width:600px){.scene-strip{grid-template-columns:repeat(2,1fr)}}
-    @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}.status{max-width:100%}}
-    @media(max-width:600px){.app{padding:10px}header{flex-direction:column;align-items:flex-start}.controls .btn{flex:1}}
-  </style>
+    @media(max-width:950px){.grid{grid-template-columns:1fr}.camera-wrap{aspect-ratio:4/3}}
+    @media(max-width:600px){.app{padding:10px}header{align-items:flex-start}.stats{grid-template-columns:repeat(2,1fr)}.controls .btn{flex:1}}
+  
+.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 8px}.scene-item{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px}.scene-item b{display:block;font-size:14px}.scene-item span{display:block;color:#8ea0b7;font-size:11px;margin-top:3px}.scene-alert{margin:0 14px 8px;padding:10px;border-radius:10px;background:rgba(255,190,70,.08);border:1px solid rgba(255,190,70,.2);font-size:13px}.scene-panel .muted{padding:0 14px 14px;line-height:1.4}
+</style>
 </head>
 <body>
 <div class="app">
@@ -86,48 +74,32 @@
       <div class="logo">V</div>
       <div><h1>Vaishu AI</h1><div class="sub">Vision • Memory • Learning Assistant</div></div>
     </div>
-    <div class="status" role="status"><i class="dot" id="statusDot"></i><span id="status">Loading…</span></div>
+    <div class="status"><i class="dot"></i><span id="status">Starting camera…</span></div>
   </header>
 
   <main class="grid">
     <section class="panel">
       <div class="panel-head">
-        <div><div class="panel-title">Live Vision</div><div class="panel-meta" id="modelInfo">Model loads on first scan</div></div>
+        <div><div class="panel-title">Live Vision</div><div class="panel-meta" id="modelInfo">Model loading on first scan</div></div>
         <div class="panel-meta" id="fps">—</div>
       </div>
       <div class="camera-wrap" id="cameraWrap">
         <video id="video" autoplay playsinline muted></video>
-        <canvas id="overlay" aria-hidden="true"></canvas>
+        <canvas id="overlay"></canvas>
         <div class="camera-empty" id="empty">
-          <div><strong>Camera is waiting</strong><span>Press Start Camera and allow camera access.</span></div>
+          <div><strong>Camera is waiting</strong><span>Allow camera access to start Vaishu.</span></div>
         </div>
         <div class="live-badge" id="liveBadge">STANDBY</div>
       </div>
-      <div class="scene-strip">
-        <div><b>Environment</b><span id="sceneEnvironment">—</span></div>
-        <div><b>Terrain</b><span id="sceneTerrain">—</span></div>
-        <div><b>Weather</b><span id="sceneWeather">—</span></div>
-        <div><b>Light</b><span id="sceneTime">—</span></div>
-      </div>
-      <div class="scene-alert" id="sceneAlert">Scene analysis starts when the camera is on.</div>
       <div class="controls">
-        <select class="btn" id="cameraSelect" aria-label="Select camera">
-          <option value="">Select camera…</option>
-        </select>
-        <button class="btn" onclick="refreshCameras()" title="Refresh available cameras">🔄 Cameras</button>
         <button class="btn primary" id="cameraBtn" onclick="toggleCamera()">Start Camera</button>
-        <button class="btn" id="scanBtn" onclick="toggleScanning()" disabled>Pause Scanning</button>
+        <button class="btn" id="scanBtn" onclick="toggleScanning()" disabled>Start Scanning</button>
         <button class="btn" onclick="toggleVoice()" id="voiceBtn">🔊 Voice On</button>
         <button class="btn" onclick="startListening()" id="askBtn">🎤 Ask Vaishu</button>
-        <button class="btn ghost" onclick="openAsk()">⌨️ Type a question</button>
         <button class="btn ghost" onclick="describeScene()">Describe Scene</button>
         <button class="btn ghost" onclick="resetSession()">Reset Session</button>
       </div>
-      <div style="padding:0 14px 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap">
-        <span class="muted">Camera:</span><strong id="cameraName">Not selected</strong>
-        <span class="muted" id="cameraCount"></span>
-      </div>
-      <div class="shortcut">Tip: click a yellow (unknown) box or an item in “Current detections” to teach Vaishu its name.</div>
+      <div class="shortcut">Tip: click a yellow/unknown detection box to teach Vaishu its name.</div>
     </section>
 
     <aside class="side">
@@ -141,6 +113,18 @@
         </div>
       </section>
 
+      <section class="panel scene-panel">
+        <div class="panel-head"><div class="panel-title">Scene & Navigation</div><div class="panel-meta">Live visual estimate</div></div>
+        <div class="scene-grid">
+          <div class="scene-item"><b id="sceneEnvironment">—</b><span>Environment</span></div>
+          <div class="scene-item"><b id="sceneDayNight">—</b><span>Day / Night</span></div>
+          <div class="scene-item"><b id="sceneWeather">—</b><span>Weather</span></div>
+          <div class="scene-item"><b id="sceneTerrain">—</b><span>Terrain</span></div>
+        </div>
+        <div class="scene-alert" id="sceneAlert">No structural obstacle detected.</div>
+        <div class="muted" id="sceneNote">Walls, doors and terrain are estimated from the camera image. Distance is approximate.</div>
+      </section>
+
       <section class="panel">
         <div class="panel-head"><div class="panel-title">Activity</div><div class="panel-meta" id="lastInference">—</div></div>
         <div class="feed" id="feed"></div>
@@ -152,7 +136,7 @@
           <div class="muted">Manual labels become training examples. More varied examples produce a better custom detector.</div>
           <div class="progress"><i id="trainProgress"></i></div>
           <div style="display:flex;gap:8px;margin-top:12px">
-            <input class="input" id="epochs" type="number" min="1" max="100" value="20" style="max-width:120px" aria-label="Epochs">
+            <input class="input" id="epochs" type="number" min="1" max="100" value="20" style="max-width:120px">
             <button class="btn primary" onclick="trainModel()" id="trainBtn">Train Model</button>
           </div>
         </div>
@@ -172,41 +156,29 @@
       <button class="btn" onclick="exportLogs('txt')">TXT</button>
       <button class="btn" onclick="exportPDF()">PDF</button>
     </div>
-    <div class="tab-content active" id="tab-detections"><div class="list" id="detectionsList"><div class="muted">Start the camera to see detections.</div></div></div>
+    <div class="tab-content active" id="tab-detections"><div class="list" id="detectionsList"></div></div>
     <div class="tab-content" id="tab-memory"><div class="list" id="memoryList"></div></div>
     <div class="tab-content" id="tab-logs"><div class="list" id="logsList"></div></div>
     <div class="tab-content" id="tab-training"><div class="list" id="trainingList"></div></div>
   </section>
 </div>
 
-<div class="modal" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+<div class="modal" id="learnModal">
   <div class="modal-card">
-    <h2 id="nameTitle">Hello, I'm Vaishu</h2>
-    <p>May I know your name? I use it to keep your memories and labels separate.</p>
-    <input class="input" id="nameInput" maxlength="80" placeholder="Your name" autocomplete="given-name">
-    <div class="modal-actions">
-      <button class="btn" onclick="submitName('Guest')">Continue as Guest</button>
-      <button class="btn primary" onclick="submitName()">Continue</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="learnModal" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
-  <div class="modal-card">
-    <h2 id="learnTitle">Teach Vaishu</h2>
+    <h2>Teach Vaishu</h2>
     <p id="learnHint">Give this object a name. Vaishu will remember the label and save a training example from the current camera frame.</p>
     <input class="input" id="labelInput" maxlength="100" placeholder="Example: my water bottle">
     <div class="modal-actions">
       <button class="btn" onclick="closeLearn()">Cancel</button>
-      <button class="btn primary" id="learnBtn" onclick="submitLearn()">Learn Object</button>
+      <button class="btn primary" onclick="submitLearn()">Learn Object</button>
     </div>
   </div>
 </div>
 
-<div class="modal" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+<div class="modal" id="askModal">
   <div class="modal-card">
-    <h2 id="askTitle">Ask Vaishu</h2>
-    <p>Ask what Vaishu sees, how many objects are visible, where something is, or about the weather, terrain or doors.</p>
+    <h2>Ask Vaishu</h2>
+    <p>Ask what Vaishu sees, how many objects are visible, or where a specific object is.</p>
     <input class="input" id="questionInput" placeholder="What do you see?">
     <div class="modal-actions">
       <button class="btn" onclick="closeAsk()">Cancel</button>
@@ -215,54 +187,24 @@
   </div>
 </div>
 
-<div class="toast" id="toast" role="alert"></div>
-<div class="sr-only" id="srLive" aria-live="polite"></div>
+<div class="toast" id="toast"></div>
 
 <script>
-"use strict";
-
-// ---------------------------------------------------------------------------
-// Elements and state
-// ---------------------------------------------------------------------------
-
-const $ = (id) => document.getElementById(id);
-const video = $("video");
-const overlay = $("overlay");
+const video = document.getElementById("video");
+const overlay = document.getElementById("overlay");
 const ctx = overlay.getContext("2d");
-const empty = $("empty");
-
-// Frames sent to the server are scaled to this width. The SAME size is used for
-// detection and for learning, so the server's saved box matches the saved image.
-const FRAME_MAX_WIDTH = 960;
-const DETECT_INTERVAL_MS = 220;
-const grabCanvas = document.createElement("canvas");
-
-const store = {
-  get(key){ try { return localStorage.getItem(key) || ""; } catch(_) { return ""; } },
-  set(key, value){ try { localStorage.setItem(key, value); } catch(_) {} }
-};
+const empty = document.getElementById("empty");
 
 let stream = null;
-let cameraDevices = [];
-let selectedCameraId = store.get("vaishu_camera_id");
 let detecting = false;
 let timer = null;
 let busy = false;
 let voiceEnabled = true;
-let listening = false;
 let recognition = null;
 let latestDetections = [];
-let latestScene = null;
 let pendingTrack = null;
-let pendingFrameBlob = null;
-let resumeAfterModal = false;
-let userName = store.get("vaishu_user_name");
-let lastSceneKey = "";
-let lastObstacleKey = "";
-let lastSceneSpeakAt = 0;
-let lastNeedsLabelCount = 0;
-let errorCount = 0;
-let lastErrorLogAt = 0;
+let userName = localStorage.getItem("vaishu_user_name") || "";
+let lastDetectionAt = 0;
 
 const colors = {
   new: "#55d6be",
@@ -271,31 +213,21 @@ const colors = {
   stabilizing: "#91a4bd"
 };
 
-// ---------------------------------------------------------------------------
-// Small helpers
-// ---------------------------------------------------------------------------
-
 function toast(message){
-  const el = $("toast");
+  const el = document.getElementById("toast");
   el.textContent = message;
   el.classList.add("show");
   clearTimeout(window.__toast);
-  window.__toast = setTimeout(() => el.classList.remove("show"), 3200);
+  window.__toast = setTimeout(()=>el.classList.remove("show"), 2600);
 }
 
 function log(message){
-  const feed = $("feed");
+  const feed = document.getElementById("feed");
   const row = document.createElement("div");
   row.className = "feed-item";
-  const time = document.createElement("div");
-  time.className = "feed-time";
-  time.textContent = new Date().toLocaleTimeString();
-  const main = document.createElement("div");
-  main.className = "feed-main";
-  main.textContent = message;
-  row.append(time, main);
+  row.innerHTML = `<div class="feed-time">${new Date().toLocaleTimeString()}</div><div class="feed-main">${escapeHtml(message)}</div>`;
   feed.prepend(row);
-  while (feed.children.length > 80) feed.lastChild.remove();
+  while(feed.children.length > 60) feed.lastChild.remove();
 }
 
 function escapeHtml(value){
@@ -304,876 +236,373 @@ function escapeHtml(value){
   return d.innerHTML;
 }
 
-function setText(id, value){
-  const el = $(id);
-  if (el) el.textContent = value;
+function setStatus(text){
+  document.getElementById("status").textContent = text;
 }
 
-function setStatus(text, mode){
-  setText("status", text);
-  $("statusDot").className = "dot " + (mode || "");
-}
-
-async function fetchJSON(url, options){
-  const response = await fetch(url, options);
-  const type = response.headers.get("content-type") || "";
-  if (!type.includes("application/json")) {
-    throw new Error(`Server error ${response.status}. Check the Flask console.`);
-  }
-  return response.json();
-}
-
-function jsonPost(url, body){
-  return fetchJSON(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Speech
-//   high   -> interrupts whatever is being said (answers, learning)
-//   normal -> queued after current speech (new objects)
-//   low    -> only spoken if nothing else is talking (scene descriptions)
-// ---------------------------------------------------------------------------
-
-let preferredVoice = null;
-
-function pickVoice(){
-  if (!("speechSynthesis" in window)) return;
-  const voices = speechSynthesis.getVoices();
-  preferredVoice =
-    voices.find(v => /en/i.test(v.lang) && /natural|neural|enhanced|premium/i.test(v.name)) ||
-    voices.find(v => /en/i.test(v.lang) && /google|samantha|aria|jenny|zira/i.test(v.name)) ||
-    voices.find(v => /^en/i.test(v.lang)) || null;
-}
-
-if ("speechSynthesis" in window) {
-  pickVoice();
-  speechSynthesis.onvoiceschanged = pickVoice;
-}
-
-function speak(text, priority = "normal"){
-  if (!text) return;
-  setText("srLive", text);
-  if (!voiceEnabled || !("speechSynthesis" in window)) return;
-  if (listening && priority !== "high") return;
-
-  const synth = window.speechSynthesis;
-  if (priority === "high") {
-    synth.cancel();
-  } else if (priority === "low" && (synth.speaking || synth.pending)) {
-    return;
-  }
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  if (preferredVoice) utterance.voice = preferredVoice;
-  utterance.rate = 0.98;
-  utterance.pitch = 1;
-  synth.resume();   // Chrome sometimes gets stuck paused
-  synth.speak(utterance);
-}
-
-// ---------------------------------------------------------------------------
-// Session
-// ---------------------------------------------------------------------------
-
-function openNameModal(){
-  $("nameInput").value = userName || "";
-  $("nameModal").classList.add("open");
-  $("nameInput").focus();
-}
-
-async function submitName(forced){
-  userName = (forced || $("nameInput").value || "Guest").trim() || "Guest";
-  store.set("vaishu_user_name", userName);
-  $("nameModal").classList.remove("open");
-  await startSession();
+function speak(text){
+  if(!voiceEnabled || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = .98; u.pitch = 1;
+  speechSynthesis.speak(u);
 }
 
 async function startSession(){
-  setText("userLabel", userName);
-  try {
-    const data = await jsonPost("/session", { name: userName, permanent: true });
-    if (data.success) updateStats(data);
-    await refreshPanels();
-    setStatus(`Hi ${userName}. Choose a camera and press Start Camera.`);
-  } catch (err) {
-    setStatus("Cannot reach the Vaishu server. Is app.py running?", "error");
-    log(`Server error: ${err.message}`);
+  if(!userName){
+    userName = prompt("Hello, I'm Vaishu. May I know your name?")?.trim() || "Guest";
+    localStorage.setItem("vaishu_user_name", userName);
   }
+  document.getElementById("userLabel").textContent = userName;
+  const r = await fetch("/session", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name:userName, permanent:true})
+  });
+  const data = await r.json();
+  if(data.success) updateStats(data);
+  await refreshPanels();
 }
 
 function updateStats(data){
-  setText("statObjects", data.memory_count ?? data.known_objects?.length ?? data.known_objects ?? 0);
-  setText("statLearned", data.learned_labels?.length ?? data.learned_labels ?? 0);
-  setText("statExamples", data.training_examples ?? 0);
-  if (data.new_detections_count != null) setText("statNew", data.new_detections_count);
-  if (data.inference_ms != null) setText("lastInference", `${data.inference_ms} ms model time`);
-  if (data.model) setText("modelInfo", data.scene_model ? `${data.model} + ${data.scene_model}` : data.model);
+  document.getElementById("statObjects").textContent = data.memory_count ?? data.known_objects ?? 0;
+  document.getElementById("statLearned").textContent = data.total_learned ?? data.learned_count ?? data.learned_labels ?? 0;
+  document.getElementById("statExamples").textContent = data.training_examples ?? 0;
+  document.getElementById("statNew").textContent = data.new_detections_count ?? 0;
+  if(data.inference_ms != null) document.getElementById("lastInference").textContent = `${data.inference_ms} ms`;
+  if(data.model) document.getElementById("modelInfo").textContent = data.model;
+  if(data.scene) updateScene(data.scene);
 }
 
-// ---------------------------------------------------------------------------
-// Cameras
-// ---------------------------------------------------------------------------
-
-async function refreshCameras(){
-  const select = $("cameraSelect");
-  if (!navigator.mediaDevices?.enumerateDevices) {
-    toast("This browser does not support camera selection.");
-    return;
-  }
-  try {
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    cameraDevices = devices.filter(d => d.kind === "videoinput");
-    select.innerHTML = "";
-    if (!cameraDevices.length) {
-      select.append(new Option("No camera found", ""));
-      setText("cameraCount", "");
-      return;
-    }
-    cameraDevices.forEach((d, i) => select.append(new Option(d.label || `Camera ${i + 1}`, d.deviceId)));
-    const chosen = cameraDevices.some(d => d.deviceId === selectedCameraId) ? selectedCameraId : cameraDevices[0].deviceId;
-    select.value = chosen;
-    setText("cameraCount", `${cameraDevices.length} camera${cameraDevices.length === 1 ? "" : "s"} found`);
-    if (!stream) setText("cameraName", select.options[select.selectedIndex]?.textContent || "Not selected");
-  } catch (err) {
-    log(`Camera list error: ${err.message}`);
-  }
-}
-
-function cameraErrorText(err){
-  if (!window.isSecureContext) return "The camera only works on http://localhost / 127.0.0.1 or an https:// address.";
-  switch (err?.name) {
-    case "NotAllowedError": return "Camera permission was blocked. Allow it in the browser's site settings.";
-    case "NotFoundError": return "No camera was found.";
-    case "NotReadableError": return "The camera is being used by another app (Zoom, Teams, etc.).";
-    default: return `Camera error: ${err?.message || err}`;
-  }
-}
-
-async function openCamera(deviceId = ""){
-  if (!navigator.mediaDevices?.getUserMedia) {
-    toast(cameraErrorText(null));
-    return;
-  }
-  stopCamera(true);
-  const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
-  const constraints = {
-    video: deviceId ? { ...size, deviceId: { exact: deviceId } } : { ...size, facingMode: { ideal: "environment" } },
-    audio: false
-  };
-  try {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia(constraints);
-    } catch (err) {
-      // A saved camera that no longer exists -> fall back to any camera.
-      if (err.name !== "OverconstrainedError" && err.name !== "NotFoundError") throw err;
-      stream = await navigator.mediaDevices.getUserMedia({ video: size, audio: false });
-    }
-    video.srcObject = stream;
-    await video.play().catch(() => {});
-
-    const track = stream.getVideoTracks()[0];
-    const actualId = track.getSettings?.().deviceId || deviceId || "";
-    selectedCameraId = actualId;
-    store.set("vaishu_camera_id", actualId);
-
-    empty.style.display = "none";
-    $("cameraBtn").textContent = "Stop Camera";
-    $("scanBtn").disabled = false;
-    setText("liveBadge", "LIVE");
-    setText("cameraName", track.label || "Camera");
-    await refreshCameras();
-    if (actualId) $("cameraSelect").value = actualId;
-    log("📷 Camera started — automatic detection and scene description enabled.");
-    speak("Camera started. I will tell you about new objects and obstacles.", "high");
-    startScanning();
-  } catch (err) {
-    stream = null;
-    const text = cameraErrorText(err);
-    setStatus(text, "error");
-    toast(text);
-    log(text);
-  }
+function updateScene(scene){
+  lastScene=scene||null;
+  if(!scene) return;
+  document.getElementById("sceneEnvironment").textContent=scene.environment||"—";
+  document.getElementById("sceneDayNight").textContent=scene.day_night||"—";
+  document.getElementById("sceneWeather").textContent=scene.weather||"—";
+  document.getElementById("sceneTerrain").textContent=scene.terrain||"—";
+  const obstacles=scene.front_obstacles||[];
+  document.getElementById("sceneAlert").textContent=obstacles.length
+    ? obstacles.slice(0,3).map(x=>`${x.class} ${x.position}, ${x.distance}`).join(" • ")
+    : "No structural obstacle detected.";
+  document.getElementById("sceneNote").textContent=scene.weather_note||"Walls, doors and terrain are visual estimates from the current frame.";
 }
 
 async function toggleCamera(){
-  if (stream) { stopCamera(); return; }
-  await openCamera($("cameraSelect").value || selectedCameraId);
+  if(stream){ stopCamera(); return; }
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:720},facingMode:"user"},
+      audio:false
+    });
+    video.srcObject = stream;
+    await video.play();
+    empty.style.display = "none";
+    document.getElementById("cameraBtn").textContent = "Stop Camera";
+    document.getElementById("scanBtn").disabled = false;
+    setStatus("Camera ready");
+    document.getElementById("liveBadge").textContent = "READY";
+    resizeCanvas();
+    log("📷 Camera started.");
+  }catch(err){
+    toast("Camera access was not granted.");
+    log(`Camera error: ${err.message}`);
+  }
 }
 
-$("cameraSelect").addEventListener("change", async (e) => {
-  selectedCameraId = e.target.value;
-  store.set("vaishu_camera_id", selectedCameraId);
-  if (stream) {
-    log("🔄 Switching camera…");
-    await openCamera(selectedCameraId);
-  }
-});
-
-function stopCamera(silent){
+function stopCamera(){
   stopScanning();
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
-  video.srcObject = null;
-  latestDetections = [];
-  $("cameraBtn").textContent = "Start Camera";
-  $("scanBtn").disabled = true;
-  $("scanBtn").textContent = "Pause Scanning";
+  stream.getTracks().forEach(t=>t.stop());
+  stream = null; video.srcObject = null;
+  document.getElementById("cameraBtn").textContent = "Start Camera";
+  document.getElementById("scanBtn").disabled = true;
   empty.style.display = "grid";
-  setText("liveBadge", "STANDBY");
-  clearOverlay();
-  if (!silent) {
-    setStatus("Camera stopped");
-    renderDetections([]);
-  }
+  document.getElementById("liveBadge").textContent = "STANDBY";
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  setStatus("Camera stopped");
 }
-
-// ---------------------------------------------------------------------------
-// Detection loop
-// ---------------------------------------------------------------------------
 
 function toggleScanning(){
-  if (!stream) return;
-  if (detecting) {
-    stopScanning();
-    setText("liveBadge", "PAUSED");
-    setStatus("Scanning paused");
-    speak("Scanning paused.", "high");
-  } else {
-    startScanning();
-    speak("Scanning resumed.", "high");
-  }
+  detecting ? stopScanning() : startScanning();
 }
 
 function startScanning(){
-  if (!stream) return;
+  if(!stream) return toast("Start the camera first.");
   detecting = true;
-  $("scanBtn").textContent = "Pause Scanning";
-  setText("liveBadge", "LIVE");
-  setStatus("Vaishu is watching and describing the scene", "live");
-  clearTimeout(timer);
+  document.getElementById("scanBtn").textContent = "Stop Scanning";
+  document.getElementById("liveBadge").textContent = "LIVE";
+  setStatus("Vaishu is watching");
+  log("👁️ Continuous scanning started.");
   detectLoop();
 }
 
 function stopScanning(){
   detecting = false;
-  clearTimeout(timer);
+  if(timer) clearTimeout(timer);
   timer = null;
-  $("scanBtn").textContent = "Resume Scanning";
+  document.getElementById("scanBtn").textContent = "Start Scanning";
+  document.getElementById("liveBadge").textContent = stream ? "READY" : "STANDBY";
 }
 
-function captureFrame(){
-  const vw = video.videoWidth, vh = video.videoHeight;
-  if (!vw || !vh) return null;
-  const scale = Math.min(1, FRAME_MAX_WIDTH / vw);
-  grabCanvas.width = Math.round(vw * scale);
-  grabCanvas.height = Math.round(vh * scale);
-  grabCanvas.getContext("2d").drawImage(video, 0, 0, grabCanvas.width, grabCanvas.height);
-  return grabCanvas;
-}
-
-function canvasToJpeg(canvas, quality){
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(b => b ? resolve(b) : reject(new Error("Could not capture a camera frame.")), "image/jpeg", quality));
+function canvasFrame(){
+  const c = document.createElement("canvas");
+  c.width = video.videoWidth || 640;
+  c.height = video.videoHeight || 480;
+  c.getContext("2d").drawImage(video,0,0,c.width,c.height);
+  return c;
 }
 
 async function detectLoop(){
-  if (!detecting || !stream || busy) return;
-  if (video.readyState < 2) { timer = setTimeout(detectLoop, 200); return; }
-
+  if(!detecting || busy || !stream) return;
   busy = true;
-  let delay = DETECT_INTERVAL_MS;
-  try {
-    const frame = captureFrame();
-    if (!frame) throw new Error("Camera is not ready yet.");
-    const blob = await canvasToJpeg(frame, 0.8);
+  try{
+    const frame = canvasFrame();
+    const blob = await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.78));
     const fd = new FormData();
-    fd.append("frame", blob, "frame.jpg");
-    fd.append("user", userName || "Guest");
-
-    const started = performance.now();
-    const data = await fetchJSON("/detect", { method: "POST", body: fd });
-    setText("fps", `${Math.round(performance.now() - started)} ms per scan`);
-
-    if (!detecting) return;
-    if (data.success) {
-      errorCount = 0;
-      handleDetection(data);
-    } else {
-      delay = reportError(data.error || "Detection failed.");
+    fd.append("frame",blob,"frame.jpg");
+    fd.append("user",userName || "Guest");
+    const response = await fetch("/detect",{method:"POST",body:fd});
+    const data = await response.json();
+    if(data.success){
+      latestDetections = data.detections || [];
+      updateStats(data);
+      drawDetections(latestDetections);
+      renderDetections(latestDetections);
+      setStatus(data.navigation || "Vaishu is watching");
+      if(data.new_detections?.length){
+        data.new_detections.forEach(x=>log(`✨ ${x.message}`));
+        speak(data.voice);
+      }
+      if(data.needs_label?.length) log("🏷️ An object needs a name. Click its box.");
+      lastDetectionAt = Date.now();
+    }else{
+      log(`Detection error: ${data.error}`);
     }
-  } catch (err) {
-    delay = reportError(err.message);
-  } finally {
+  }catch(err){
+    log(`Connection error: ${err.message}`);
+  }finally{
     busy = false;
-    if (detecting) timer = setTimeout(detectLoop, delay);
+    if(detecting) timer = setTimeout(detectLoop, 220);
   }
-}
-
-function reportError(message){
-  errorCount += 1;
-  if (Date.now() - lastErrorLogAt > 5000) {
-    lastErrorLogAt = Date.now();
-    log(`Detection error: ${message}`);
-    setStatus(`Detection error: ${message}`, "error");
-  }
-  return Math.min(5000, 400 * 2 ** Math.min(errorCount, 4));   // back off instead of spamming
-}
-
-function handleDetection(data){
-  latestDetections = data.detections || [];
-  latestScene = data.scene || null;
-
-  updateStats(data);
-  drawDetections();
-  renderDetections(latestDetections);
-  updateSceneUI(latestScene);
-  setStatus(data.navigation || "Vaishu is watching", "live");
-
-  if (data.new_detections?.length) {
-    data.new_detections.forEach(x => log(`✨ ${x.message}`));
-    speak(data.new_detections.map(x => x.message).join(" "), "normal");
-  } else {
-    maybeSpeakScene(latestScene);
-  }
-
-  const needs = data.needs_label?.length || 0;
-  if (needs && needs !== lastNeedsLabelCount) log("🏷️ An object needs a name. Click its yellow box.");
-  lastNeedsLabelCount = needs;
-}
-
-// ---------------------------------------------------------------------------
-// Overlay drawing. The video uses object-fit: cover, so it is scaled and
-// cropped; boxes must use the same transform or they appear in the wrong place.
-// ---------------------------------------------------------------------------
-
-function videoLayout(){
-  const cw = overlay.clientWidth, ch = overlay.clientHeight;
-  const vw = video.videoWidth || cw, vh = video.videoHeight || ch;
-  const scale = Math.max(cw / vw, ch / vh);
-  const dw = vw * scale, dh = vh * scale;
-  return { cw, ch, dw, dh, ox: (cw - dw) / 2, oy: (ch - dh) / 2 };
 }
 
 function resizeCanvas(){
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.round(overlay.clientWidth * dpr);
-  const h = Math.round(overlay.clientHeight * dpr);
-  if (overlay.width !== w || overlay.height !== h) {
-    overlay.width = w;
-    overlay.height = h;
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  overlay.width = video.clientWidth;
+  overlay.height = video.clientHeight;
 }
 
-function clearOverlay(){
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, overlay.width, overlay.height);
-  ctx.restore();
-}
-
-window.addEventListener("resize", () => { resizeCanvas(); drawDetections(); });
+window.addEventListener("resize", resizeCanvas);
 video.addEventListener("loadedmetadata", resizeCanvas);
 
-function boxToScreen(box, L){
-  const [x1, y1, x2, y2] = box;
-  return { x: L.ox + x1 * L.dw, y: L.oy + y1 * L.dh, w: (x2 - x1) * L.dw, h: (y2 - y1) * L.dh };
-}
-
-function drawLabel(text, x, y, bg, fg, L){
-  ctx.font = "700 12px system-ui, sans-serif";
-  const tw = ctx.measureText(text).width + 14;
-  const lx = Math.max(0, Math.min(x, L.cw - tw));
-  const ly = Math.max(0, Math.min(y, L.ch - 22));
-  ctx.fillStyle = bg;
-  ctx.fillRect(lx, ly, tw, 22);
-  ctx.fillStyle = fg;
-  ctx.fillText(text, lx + 7, ly + 15);
-}
-
-function drawDetections(){
+function drawDetections(detections){
   resizeCanvas();
-  clearOverlay();
-  if (!stream) return;
-  const L = videoLayout();
-
-  // Scene / structural boxes first (dashed) so object boxes stay on top.
-  for (const det of (latestScene?.structural_detections || [])) {
-    const b = boxToScreen(det.box, L);
-    ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = "#ffb84d";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
-    ctx.setLineDash([]);
-    drawLabel(`${det.display_class || det.class} ${det.confidence_percent}%`, b.x, b.y + b.h - 22, "#ffb84d", "#16100a", L);
+  ctx.clearRect(0,0,overlay.width,overlay.height);
+  for(const det of detections){
+    const [x1,y1,x2,y2] = det.box;
+    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
+    const color=colors[det.state] || colors.already_detected;
+    ctx.strokeStyle=color; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    const label=`${det.class} ${det.confidence_percent}%`;
+    ctx.font="600 12px system-ui";
+    const tw=ctx.measureText(label).width+14;
+    ctx.fillStyle=color; ctx.fillRect(x,Math.max(0,y-24),tw,24);
+    ctx.fillStyle="#06101c"; ctx.fillText(label,x+7,Math.max(16,y-8));
   }
-
-  for (const det of latestDetections) {
-    const b = boxToScreen(det.box, L);
-    const color = colors[det.state] || colors.already_detected;
-    ctx.setLineDash(det.state === "needs_label" ? [8, 5] : []);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(b.x, b.y, b.w, b.h);
-    ctx.setLineDash([]);
-    drawLabel(`${det.class} ${det.confidence_percent}%`, b.x, b.y - 22, color, "#06101c", L);
+  const structural=lastScene?.structural_detections||[];
+  for(const det of structural){
+    const [x1,y1,x2,y2]=det.box;
+    const x=x1*overlay.width,y=y1*overlay.height,w=(x2-x1)*overlay.width,h=(y2-y1)*overlay.height;
+    ctx.save();
+    ctx.setLineDash([6,4]); ctx.strokeStyle="#ffffff"; ctx.lineWidth=2; ctx.strokeRect(x,y,w,h);
+    const label=`${det.class} • ${det.position}`;
+    ctx.font="600 11px system-ui";
+    const tw=ctx.measureText(label).width+12;
+    ctx.fillStyle="rgba(0,0,0,.75)"; ctx.fillRect(x,Math.max(0,y-22),tw,22);
+    ctx.fillStyle="#ffffff"; ctx.fillText(label,x+6,Math.max(15,y-7));
+    ctx.restore();
   }
 }
 
-overlay.addEventListener("click", (e) => {
-  if (!latestDetections.length) return;
-  const rect = overlay.getBoundingClientRect();
-  const L = videoLayout();
-  const px = (e.clientX - rect.left - L.ox) / L.dw;
-  const py = (e.clientY - rect.top - L.oy) / L.dh;
-  const hits = latestDetections.filter(d => px >= d.box[0] && px <= d.box[2] && py >= d.box[1] && py <= d.box[3]);
-  if (!hits.length) return;
-  // Choose the smallest box so objects inside bigger boxes can still be picked.
-  hits.sort((a, b) => (a.box[2] - a.box[0]) * (a.box[3] - a.box[1]) - (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]));
-  openLearnFor(hits[0].track_id);
+overlay.addEventListener("click", e=>{
+  if(!latestDetections.length) return;
+  const rect=overlay.getBoundingClientRect();
+  const px=(e.clientX-rect.left)/rect.width, py=(e.clientY-rect.top)/rect.height;
+  const hit=latestDetections.find(d=>{
+    const [x1,y1,x2,y2]=d.box;
+    return px>=x1&&px<=x2&&py>=y1&&py<=y2;
+  });
+  if(hit){
+    pendingTrack=hit.track_id;
+    document.getElementById("learnHint").textContent =
+      `Vaishu sees "${hit.class}" at ${hit.position}, ${hit.distance}. Give it the name you want remembered.`;
+    document.getElementById("labelInput").value="";
+    document.getElementById("learnModal").classList.add("open");
+    document.getElementById("labelInput").focus();
+  }
 });
-
-// ---------------------------------------------------------------------------
-// Scene panel + speech
-// ---------------------------------------------------------------------------
-
-function updateSceneUI(scene){
-  if (!scene) return;
-  setText("sceneEnvironment", scene.environment || "—");
-  setText("sceneTerrain", scene.terrain || "—");
-  setText("sceneWeather", scene.weather || "—");
-  setText("sceneTime", scene.day_night || "—");
-  setText("sceneAlert", scene.description || scene.navigation || "Analyzing scene…");
-}
-
-function maybeSpeakScene(scene){
-  if (!scene?.description) return;
-  const obstacles = (scene.front_obstacles || []).map(o => `${o.display_class || o.class}@${o.position}`).join(",");
-  const key = `${scene.environment}|${scene.terrain}|${scene.weather}|${obstacles}`;
-  if (key === lastSceneKey) return;
-
-  const now = Date.now();
-  const newObstacle = obstacles && obstacles !== lastObstacleKey;
-  // Only talk when something meaningful changed, and not more than every 10 s.
-  if (!newObstacle && now - lastSceneSpeakAt < 10000) return;
-
-  lastSceneKey = key;
-  lastObstacleKey = obstacles;
-  lastSceneSpeakAt = now;
-  log(`🧭 ${scene.description}`);
-  speak(newObstacle && scene.navigation ? scene.navigation : scene.description, newObstacle ? "normal" : "low");
-}
-
-// ---------------------------------------------------------------------------
-// Detection list
-// ---------------------------------------------------------------------------
-
-const stateText = { new: "New", already_detected: "Seen", needs_label: "Needs a name", stabilizing: "Checking" };
 
 function renderDetections(items){
-  const root = $("detectionsList");
-  if (!items.length) {
-    root.innerHTML = `<div class="muted">${stream ? "Nothing is currently detected." : "Start the camera to see detections."}</div>`;
-    return;
-  }
-  root.innerHTML = items.map(d => `
-    <button type="button" class="card" data-track="${escapeHtml(d.track_id)}">
-      <div class="card-row"><b>${escapeHtml(d.class)}</b><span>${d.confidence_percent}% · ${stateText[d.state] || ""}</span></div>
+  const root=document.getElementById("detectionsList");
+  root.innerHTML = items.length ? items.map(d=>`
+    <div class="card" onclick="openLearnFor('${escapeAttr(d.track_id)}')">
+      <div class="card-row"><b>${escapeHtml(d.class)}</b><span>${d.confidence_percent}%</span></div>
       <div class="muted">${escapeHtml(d.color)} • ${escapeHtml(d.size)} • ${escapeHtml(d.position)} • ${escapeHtml(d.distance)}</div>
-    </button>`).join("");
+    </div>`).join("") : `<div class="muted">Nothing is currently detected.</div>`;
 }
 
-$("detectionsList").addEventListener("click", (e) => {
-  const card = e.target.closest("[data-track]");
-  if (card) openLearnFor(card.dataset.track);
-});
+function escapeAttr(v){return String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")}
 
-// ---------------------------------------------------------------------------
-// Learning
-// ---------------------------------------------------------------------------
-
-async function openLearnFor(trackId){
-  const d = latestDetections.find(x => x.track_id === trackId);
-  if (!d) return;
-  pendingTrack = trackId;
-
-  // Pause scanning so the track stays valid, and keep the matching frame.
-  resumeAfterModal = detecting;
-  stopScanning();
-  pendingFrameBlob = null;
-  const frame = captureFrame();
-  if (frame) pendingFrameBlob = await canvasToJpeg(frame, 0.92).catch(() => null);
-
-  setText("learnHint", `Vaishu sees "${d.class}" ${d.position}, ${d.distance}. Give it the name you want remembered.`);
-  $("labelInput").value = "";
-  $("learnModal").classList.add("open");
-  $("labelInput").focus();
-  speak(`Paused. What should I call this ${d.class}?`, "high");
+function openLearnFor(trackId){
+  const d=latestDetections.find(x=>x.track_id===trackId);
+  if(!d) return;
+  pendingTrack=trackId;
+  document.getElementById("learnHint").textContent=`Vaishu sees "${d.class}" at ${d.position}, ${d.distance}.`;
+  document.getElementById("labelInput").value="";
+  document.getElementById("learnModal").classList.add("open");
+  document.getElementById("labelInput").focus();
 }
-
-function closeLearn(){
-  $("learnModal").classList.remove("open");
-  pendingTrack = null;
-  pendingFrameBlob = null;
-  if (resumeAfterModal && stream) startScanning();
-  resumeAfterModal = false;
-}
+function closeLearn(){document.getElementById("learnModal").classList.remove("open");pendingTrack=null}
 
 async function submitLearn(){
-  const label = $("labelInput").value.trim();
-  if (!label) { toast("Please type a name first."); $("labelInput").focus(); return; }
-  if (!pendingTrack) return;
-
-  const button = $("learnBtn");
-  button.disabled = true;
-  try {
-    const fd = new FormData();
-    fd.append("user", userName || "Guest");
-    fd.append("track_id", pendingTrack);
-    fd.append("label", label);
-    if (pendingFrameBlob) fd.append("frame", pendingFrameBlob, "learning.jpg");
-
-    const data = await fetchJSON("/learn-label", { method: "POST", body: fd });
-    if (data.success) {
-      toast(`Learned "${label}"`);
-      log(`🧠 Learned object as "${label}".${data.training_saved ? " Training example saved." : ""}`);
-      speak(`I learned this object as ${label}.`, "high");
-      updateStats(data);
-      closeLearn();
-      await refreshPanels();
-    } else {
-      toast(data.error || "Could not learn the object.");
-      speak(data.error || "Could not learn the object.", "high");
-    }
-  } catch (err) {
-    toast(`Learning failed: ${err.message}`);
-  } finally {
-    button.disabled = false;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Questions (voice or typed)
-// ---------------------------------------------------------------------------
-
-function openAsk(){
-  $("askModal").classList.add("open");
-  $("questionInput").focus();
-}
-
-function closeAsk(){ $("askModal").classList.remove("open"); }
-
-function submitQuestion(){
-  const q = $("questionInput").value.trim();
-  if (!q) return;
-  $("questionInput").value = "";
-  closeAsk();
-  answerQuestion(q);
+  const label=document.getElementById("labelInput").value.trim();
+  if(!label||!pendingTrack) return;
+  const frame=canvasFrame();
+  const blob=await new Promise(resolve=>frame.toBlob(resolve,"image/jpeg",.92));
+  const fd=new FormData();
+  fd.append("user",userName);fd.append("track_id",pendingTrack);fd.append("label",label);fd.append("frame",blob,"learning.jpg");
+  const r=await fetch("/learn-label",{method:"POST",body:fd});
+  const data=await r.json();
+  if(data.success){
+    toast(`Learned "${label}"`);
+    log(`🧠 Learned object as "${label}".`);
+    speak(`I learned this object as ${label}.`);
+    updateStats(data); closeLearn(); await refreshPanels();
+  }else toast(data.error||"Could not learn the object.");
 }
 
 function startListening(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) {
-    toast("Voice input isn't supported in this browser. Type your question instead.");
-    openAsk();
+  if(!("SpeechRecognition" in window || "webkitSpeechRecognition" in window)){
+    document.getElementById("askModal").classList.add("open");
+    document.getElementById("questionInput").focus();
     return;
   }
-  if (listening && recognition) { recognition.abort(); return; }
-
-  window.speechSynthesis?.cancel();
-  recognition = new SR();
-  recognition.lang = navigator.language || "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  recognition.onstart = () => {
-    listening = true;
-    $("askBtn").textContent = "🎙️ Listening… (tap to stop)";
-    $("askBtn").classList.add("listening");
-    setStatus("Listening for your question…", "live");
-  };
-  recognition.onresult = (e) => {
-    listening = false;   // allow the answer to be spoken
-    answerQuestion(e.results[0][0].transcript);
-  };
-  recognition.onerror = (e) => {
-    if (e.error === "no-speech" || e.error === "aborted") return;
-    const msg = e.error === "not-allowed"
-      ? "Microphone permission is blocked."
-      : e.error === "network" ? "Voice recognition needs an internet connection." : `Voice input error: ${e.error}`;
-    toast(msg + " You can type your question instead.");
-    openAsk();
-  };
-  recognition.onend = () => {
-    listening = false;
-    recognition = null;
-    $("askBtn").textContent = "🎤 Ask Vaishu";
-    $("askBtn").classList.remove("listening");
-  };
-  try { recognition.start(); } catch (err) { toast(`Could not start the microphone: ${err.message}`); }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR(); recognition.lang="en-US"; recognition.interimResults=false; recognition.maxAlternatives=1;
+  recognition.onstart=()=>{document.getElementById("askBtn").textContent="🎙️ Listening…";setStatus("Listening for your question…")};
+  recognition.onresult=e=>{answerQuestion(e.results[0][0].transcript)};
+  recognition.onerror=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu";document.getElementById("askModal").classList.add("open")};
+  recognition.onend=()=>{document.getElementById("askBtn").textContent="🎤 Ask Vaishu"};
+  recognition.start();
 }
 
-function countSummary(items){
-  const counts = {};
-  items.forEach(d => counts[d.class] = (counts[d.class] || 0) + 1);
-  return Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(", ");
-}
-
+function closeAsk(){document.getElementById("askModal").classList.remove("open")}
+function submitQuestion(){const q=document.getElementById("questionInput").value.trim();if(q){answerQuestion(q);document.getElementById("questionInput").value="";closeAsk()}}
 function answerQuestion(question){
-  const q = question.toLowerCase();
-  log(`❓ ${question}`);
-  let answer;
-  const scene = latestScene;
-  const structural = scene?.structural_detections || [];
-
-  // 1. A specific object or structure ("where is the chair", "is there a door")
-  const object = latestDetections.find(d => q.includes(d.class.toLowerCase()) || q.includes(d.original_class.toLowerCase()));
-  const struct = structural.find(s => q.includes((s.display_class || s.class).toLowerCase()));
-
-  if (/how many|number of|count/.test(q)) {
-    if (object) {
-      const n = latestDetections.filter(d => d.class === object.class).length;
-      answer = `I see ${n} ${object.class}.`;
-    } else {
-      answer = latestDetections.length ? `I detect ${countSummary(latestDetections)}.` : "I don't currently see any objects.";
-    }
-  } else if (object) {
-    answer = `The ${object.class} is ${object.position}, ${object.distance}. It looks ${object.color}.`;
-  } else if (struct) {
-    answer = `I see a ${struct.display_class || struct.class} ${struct.position}, ${struct.distance}.`;
-  } else if (/weather|rain|sunny|cloud/.test(q)) {
-    answer = scene ? `It appears to be ${scene.weather}. ${scene.weather_note || ""}` : "I don't have a scene reading yet.";
-  } else if (/terrain|ground|floor|surface|walking on/.test(q)) {
-    answer = scene ? `The terrain looks like ${scene.terrain}.` : "I don't have a scene reading yet.";
-  } else if (/inside|outside|indoor|outdoor|where am i/.test(q)) {
-    answer = scene ? `This looks like an ${scene.environment} scene.` : "I don't have a scene reading yet.";
-  } else if (/obstacle|in front|ahead|block|safe/.test(q)) {
-    const front = scene?.front_obstacles || [];
-    answer = front.length
-      ? "In front of you: " + front.slice(0, 3).map(o => `${o.display_class || o.class} ${o.position}, ${o.distance}`).join("; ") + "."
-      : "I don't detect walls, doors or stairs directly in front of you.";
-  } else if (/what|see|around|describe|look/.test(q)) {
-    answer = buildDescription();
-  } else if (/\b(the|a|an|my) (\w+)/.test(q)) {
-    const name = q.match(/\b(?:the|a|an|my) (\w+)/)[1];
-    answer = `I don't see a ${name} right now.`;
-  } else {
-    answer = latestDetections.length
-      ? `I can see ${latestDetections.length} objects. Ask me about a specific object.`
-      : "I don't currently see any objects.";
+  const q=question.toLowerCase();
+  if(!latestDetections.length){speak("I don't currently see any objects.");log(`❓ ${question} → no objects detected.`);return}
+  if(q.includes("what")||q.includes("see")||q.includes("around")||q.includes("describe")){
+    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+    const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+    const detail=latestDetections.map(d=>`${d.class} is ${d.position}, ${d.distance}`).join(". ");
+    speak(`I currently see ${summary}. ${detail}.`);log(`❓ ${question} → ${summary}`);return;
   }
-
-  log(`💬 ${answer}`);
-  toast(answer);
-  speak(answer, "high");
-}
-
-function buildDescription(){
-  const parts = [];
-  if (latestDetections.length) {
-    parts.push(`I currently see ${countSummary(latestDetections)}.`);
-    parts.push(latestDetections.slice(0, 5).map(d => `${d.class} is ${d.position}, ${d.distance}`).join(". ") + ".");
-  } else {
-    parts.push("I don't currently see any objects.");
+  if(q.includes("how many")||q.includes("number")){
+    const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+    const answer=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+    speak(`I detect ${answer}.`);log(`❓ ${question} → ${answer}`);return;
   }
-  if (latestScene?.description) parts.push(latestScene.description);
-  return parts.join(" ");
-}
-
-function describeScene(){
-  if (!stream) { speak("The camera is off. Press Start Camera first.", "high"); return; }
-  const text = buildDescription();
-  log(`🗣️ ${text}`);
-  speak(text, "high");
+  const hit=latestDetections.find(d=>q.includes(d.class.toLowerCase()));
+  if(hit){const answer=`The ${hit.class} is ${hit.position}, ${hit.distance}, with ${hit.confidence_percent} percent confidence.`;speak(answer);log(`❓ ${question} → ${answer}`);return}
+  speak(`I can see ${latestDetections.length} objects. Ask me about a specific object.`);log(`❓ ${question} → object not named`);
 }
 
 function toggleVoice(){
-  voiceEnabled = !voiceEnabled;
-  $("voiceBtn").textContent = voiceEnabled ? "🔊 Voice On" : "🔇 Voice Off";
-  if (voiceEnabled) speak("Voice announcements enabled.", "high");
-  else window.speechSynthesis?.cancel();
+  voiceEnabled=!voiceEnabled;
+  document.getElementById("voiceBtn").textContent=voiceEnabled?"🔊 Voice On":"🔇 Voice Off";
+  if(voiceEnabled) speak("Voice announcements enabled.");
+}
+
+function describeScene(){
+  if(!latestDetections.length){speak("I do not currently see any detected objects.");return}
+  const counts={};latestDetections.forEach(d=>counts[d.class]=(counts[d.class]||0)+1);
+  const summary=Object.entries(counts).map(([n,c])=>`${c} ${n}`).join(", ");
+  speak(`I currently see ${summary}.`);
 }
 
 async function resetSession(){
-  try {
-    await jsonPost("/reset-session", { user: userName });
-    latestDetections = [];
-    lastSceneKey = "";
-    lastObstacleKey = "";
-    drawDetections();
-    renderDetections([]);
-    setText("statNew", 0);
-    log("↻ Current detection session reset.");
-    toast("Session reset. Objects will be announced again.");
-  } catch (err) {
-    toast(`Reset failed: ${err.message}`);
-  }
+  await fetch("/reset-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
+  latestDetections=[];lastScene=null;updateScene({});drawDetections([]);renderDetections([]);log("↻ Current detection session reset.");toast("Session reset.");
 }
-
-// ---------------------------------------------------------------------------
-// Panels
-// ---------------------------------------------------------------------------
 
 async function refreshPanels(){
-  const user = encodeURIComponent(userName || "Guest");
-  try {
-    const [env, logs, examples] = await Promise.all([
-      fetchJSON(`/environment?user=${user}`),
-      fetchJSON(`/logs?user=${user}`),
-      fetchJSON(`/training-examples?user=${user}`)
-    ]);
-    updateStats(env);
-    renderMemory(env.known_objects || [], env.learned_labels || []);
-    renderLogs(logs.logs || []);
-    renderTraining(examples.examples || []);
-  } catch (err) {
-    log(`Could not refresh memory panels: ${err.message}`);
-  }
+  try{
+    const env=await (await fetch(`/environment?user=${encodeURIComponent(userName)}`)).json();
+    updateStats(env);renderMemory(env.known_objects||[],env.learned_labels||[]);
+    const logs=await (await fetch(`/logs?user=${encodeURIComponent(userName)}`)).json();
+    renderLogs(logs.logs||[]);
+    const examples=await (await fetch(`/training-examples?user=${encodeURIComponent(userName)}`)).json();
+    renderTraining(examples.examples||[]);
+  }catch(err){log("Could not refresh memory panels.")}
 }
 
-function renderMemory(objects, labels){
-  const root = $("memoryList");
-  const all = [
-    ...labels.map(l => ({ title: `🏷️ ${l.learned_label}`, sub: `learned from ${l.original_class} • ${l.color}`, obs: l.observations })),
-    ...objects.map(o => ({ title: o.object_name, sub: `${o.color} • ${o.position} • ${o.distance}`, obs: o.observations }))
-  ];
-  root.innerHTML = all.length
-    ? all.map(x => `<div class="card"><div class="card-row"><b>${escapeHtml(x.title)}</b><span>${x.obs || 1}×</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join("")
-    : `<div class="muted">No saved memories yet.</div>`;
+function renderMemory(objects,labels){
+  const root=document.getElementById("memoryList");
+  const all=[...objects.map(o=>({title:o.object_name,sub:`${o.color} • ${o.position} • ${o.distance}`,obs:o.observations})),
+             ...labels.map(l=>({title:l.learned_label,sub:`learned from ${l.original_class} • ${l.color}`,obs:l.observations,id:l.id}))];
+  root.innerHTML=all.length?all.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.title)}</b><span>${x.obs||1}×</span></div><div class="muted">${escapeHtml(x.sub)}</div></div>`).join(""):`<div class="muted">No saved memories yet.</div>`;
 }
 
 function renderLogs(items){
-  const root = $("logsList");
-  root.innerHTML = items.length
-    ? items.slice(0, 100).map(x => `<div class="card"><div class="card-row"><b>${escapeHtml(x.object_name)}</b><span>${(Number(x.confidence || 0) * 100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.created_at)} • ${escapeHtml(x.event_type)} • ${escapeHtml(x.position)}</div></div>`).join("")
-    : `<div class="muted">No logs yet.</div>`;
+  const root=document.getElementById("logsList");
+  root.innerHTML=items.length?items.slice(0,100).map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.object_name)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.created_at)} • ${escapeHtml(x.event_type)} • ${escapeHtml(x.position)}</div></div>`).join(""):`<div class="muted">No logs yet.</div>`;
 }
 
 function renderTraining(items){
-  const root = $("trainingList");
-  root.innerHTML = items.length
-    ? items.map(x => `<div class="card"><div class="card-row"><b>${escapeHtml(x.learned_label)}</b><span>${(Number(x.confidence || 0) * 100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.original_class)} • ${escapeHtml(x.created_at)}</div></div>`).join("")
-    : `<div class="muted">No training examples yet.</div>`;
+  const root=document.getElementById("trainingList");
+  root.innerHTML=items.length?items.map(x=>`<div class="card"><div class="card-row"><b>${escapeHtml(x.learned_label)}</b><span>${(x.confidence*100).toFixed(1)}%</span></div><div class="muted">${escapeHtml(x.original_class)} • ${escapeHtml(x.created_at)}</div></div>`).join(""):`<div class="muted">No training examples yet.</div>`;
 }
-
-// ---------------------------------------------------------------------------
-// Exports and training
-// ---------------------------------------------------------------------------
 
 function exportLogs(type){
-  window.location.href = `/download-logs/${type}?user=${encodeURIComponent(userName || "Guest")}`;
+  window.location.href=`/download-logs/${type}?user=${encodeURIComponent(userName)}`;
 }
-
 async function exportPDF(){
-  try {
-    const r = await fetch("/download-pdf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user: userName || "Guest" })
-    });
-    if (!r.ok) {
-      const data = await r.json().catch(() => ({}));
-      toast(data.error || "PDF export failed.");
-      return;
-    }
-    const blob = await r.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "vaishu_detection_report.pdf";
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch (err) {
-    toast(`PDF export failed: ${err.message}`);
-  }
+  const r=await fetch("/download-pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName})});
+  if(!r.ok){toast("PDF export requires reportlab.");return}
+  const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="vaishu_detection_report.pdf";a.click();URL.revokeObjectURL(url);
 }
 
 async function trainModel(){
-  const epochs = Math.max(1, Math.min(100, parseInt($("epochs").value, 10) || 20));
-  const btn = $("trainBtn");
-  btn.disabled = true;
-  try {
-    const data = await jsonPost("/train", { user: userName || "Guest", epochs });
-    if (!data.success) {
-      toast(data.error || "Training could not start.");
-      btn.disabled = false;
-      return;
-    }
-    toast("Training started.");
-    log(`⚙️ ${data.message}`);
-    pollTraining();
-  } catch (err) {
-    toast(`Training failed: ${err.message}`);
-    btn.disabled = false;
-  }
+  const epochs=Math.max(1,Math.min(100,parseInt(document.getElementById("epochs").value||20)));
+  const btn=document.getElementById("trainBtn");btn.disabled=true;
+  const r=await fetch("/train",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user:userName,epochs})});
+  const data=await r.json();
+  if(!data.success){toast(data.error||"Training could not start.");btn.disabled=false;return}
+  toast("Training started.");pollTraining();
 }
-
-let lastTrainingMessage = "";
 
 async function pollTraining(){
-  try {
-    const data = await fetchJSON("/training-status");
-    setText("trainingStatus", data.running ? "Training…" : (data.error ? "Failed" : "Idle"));
-    $("trainProgress").style.width = data.running ? "65%" : "0";
-    if (data.message && data.message !== lastTrainingMessage) {
-      lastTrainingMessage = data.message;
-      log(`⚙️ ${data.message}`);
-    }
-    if (data.running) {
-      setTimeout(pollTraining, 2500);
-    } else {
-      $("trainBtn").disabled = false;
-      if (data.error) toast(data.error);
-      else if (data.finished_at) toast(data.message);
-    }
-  } catch (err) {
-    setTimeout(pollTraining, 5000);
-  }
+  const r=await fetch("/training-status");const data=await r.json();
+  document.getElementById("trainingStatus").textContent=data.running?"Training…":"Idle";
+  document.getElementById("trainProgress").style.width=data.running?"65%":"100%";
+  if(data.message) log(`⚙️ ${data.message}`);
+  if(data.running){setTimeout(pollTraining,2500)}
+  else{document.getElementById("trainBtn").disabled=false;document.getElementById("trainProgress").style.width="0";if(data.error)toast(data.error)}
 }
 
-// ---------------------------------------------------------------------------
-// UI wiring
-// ---------------------------------------------------------------------------
-
-document.querySelectorAll(".tab").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-    document.querySelectorAll(".tab-content").forEach(x => x.classList.remove("active"));
-    btn.classList.add("active");
-    $(`tab-${btn.dataset.tab}`).classList.add("active");
-    if (btn.dataset.tab !== "detections") refreshPanels();
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    document.querySelectorAll(".tab-content").forEach(x=>x.classList.remove("active"));
+    btn.classList.add("active");document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
   });
 });
 
-$("labelInput").addEventListener("keydown", e => { if (e.key === "Enter") submitLearn(); });
-$("questionInput").addEventListener("keydown", e => { if (e.key === "Enter") submitQuestion(); });
-$("nameInput").addEventListener("keydown", e => { if (e.key === "Enter") submitName(); });
+document.getElementById("labelInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitLearn()});
+document.getElementById("questionInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitQuestion()});
 
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  if ($("learnModal").classList.contains("open")) closeLearn();
-  else if ($("askModal").classList.contains("open")) closeAsk();
-  else window.speechSynthesis?.cancel();
-});
-
-if (navigator.mediaDevices?.addEventListener) {
-  navigator.mediaDevices.addEventListener("devicechange", refreshCameras);
-}
-
-window.addEventListener("load", async () => {
+window.addEventListener("load",async()=>{
   log("✨ Vaishu initialized.");
-  if (!window.isSecureContext) {
-    setStatus("Open this page at http://127.0.0.1:5000 — browsers block the camera on other http addresses.", "error");
-  }
-  await refreshCameras();
-  if (userName) await startSession();
-  else openNameModal();
+  await startSession();
+  setStatus("Ready — start the camera.");
 });
 </script>
 </body>
