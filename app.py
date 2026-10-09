@@ -6,8 +6,12 @@ Run:
     pip install flask ultralytics opencv-python numpy reportlab
     python app.py
 
-Then open:
+Then open (camera only works on localhost or https):
     http://127.0.0.1:5000
+
+Folder layout:
+    app.py
+    templates/index.html
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape as xml_escape
 
 import cv2
 import numpy as np
@@ -44,23 +49,30 @@ TRAINING_CROPS_DIR = TRAINING_DIR / "crops"
 TRAINING_LABELS_DIR = TRAINING_DIR / "labels"
 TRAINING_CLASSES_FILE = TRAINING_DIR / "classes.json"
 
-MODEL_NAME = os.getenv("VAISHU_MODEL", "yolov8s.pt")
-CONFIDENCE_THRESHOLD = 0.45
-ANNOUNCE_CONFIDENCE = 0.55
-IOU_THRESHOLD = 0.35
+# yolo11s is ~2-3x faster than yolo11m on CPU. A faster model means more
+# frames per second, which matters more for steady detection than the small
+# accuracy gain of "m". Set VAISHU_MODEL=yolo11m.pt if you have a GPU.
+MODEL_NAME = os.getenv("VAISHU_MODEL", "yolo11s.pt")
+CONFIDENCE_THRESHOLD = float(os.getenv("VAISHU_CONFIDENCE", "0.30"))   # lowest score shown at all
+ANNOUNCE_CONFIDENCE = float(os.getenv("VAISHU_ANNOUNCE", "0.45"))      # best score needed to say it confidently
+IOU_THRESHOLD = 0.45            # YOLO non-max suppression
+TRACK_IOU = 0.20                # overlap needed to continue a track
 IMAGE_SIZE = 640
 MAX_DETECTIONS = 30
-TRACK_TIMEOUT_SECONDS = 2.0
+TRACK_TIMEOUT_SECONDS = 4.0   # slow servers/phones send ~1-3 frames per second
 STABLE_FRAMES_REQUIRED = 2
-SCENE_MODEL_NAME = os.getenv("VAISHU_SCENE_MODEL", "yolov8s-world.pt")
-SCENE_ANALYSIS_INTERVAL = float(os.getenv("VAISHU_SCENE_INTERVAL", "1.0"))
-SCENE_CONFIDENCE = 0.20
+SCENE_ENABLED = os.getenv("VAISHU_SCENE", "1") == "1"
+SCENE_MODEL_NAME = os.getenv("VAISHU_SCENE_MODEL", "yolov8s-worldv2.pt")   # "x" is ~10x slower on CPU
+SCENE_ANALYSIS_INTERVAL = float(os.getenv("VAISHU_SCENE_INTERVAL", "3.0"))
+SCENE_CONFIDENCE = float(os.getenv("VAISHU_SCENE_CONFIDENCE", "0.12"))
 VERTICAL_FOV_DEG = float(os.getenv("VAISHU_VERTICAL_FOV_DEG", "60"))
 STANDARD_DOOR_HEIGHT_M = float(os.getenv("VAISHU_DOOR_HEIGHT_M", "2.0"))
 SCENE_CLASSES = [
-    "wall", "door", "window", "floor", "ceiling", "stairs",
-    "road", "sidewalk", "grass", "dirt", "sand", "water",
-    "snow", "sky", "building", "entrance", "hallway",
+    "wall", "interior wall", "exterior wall", "door", "open doorway",
+    "closed door", "window", "floor", "ceiling", "stairs", "staircase",
+    "hallway", "corridor", "entrance", "road", "sidewalk", "pavement",
+    "grass", "vegetation", "dirt", "sand", "water", "snow", "sky",
+    "building", "curb", "pole", "fence", "railing", "obstacle"
 ]
 
 for folder in (
@@ -77,8 +89,11 @@ app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 model: YOLO | None = None
 scene_model: YOLO | None = None
+scene_model_failed = False
 model_lock = threading.Lock()
 scene_model_lock = threading.Lock()
+inference_lock = threading.Lock()        # YOLO predict is not thread-safe
+scene_inference_lock = threading.Lock()
 training_lock = threading.Lock()
 training_status = {
     "running": False,
@@ -95,7 +110,7 @@ runtime_sessions: dict[str, dict[str, Any]] = {}
 # ---------------------------------------------------------------------------
 
 def get_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(str(DATABASE), check_same_thread=False)
+    conn = sqlite3.connect(str(DATABASE), check_same_thread=False, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -103,6 +118,7 @@ def get_db() -> sqlite3.Connection:
 def initialize_database() -> None:
     conn = get_db()
     cur = conn.cursor()
+    cur.execute("PRAGMA journal_mode=WAL")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS users (
@@ -232,26 +248,24 @@ def get_scene_model() -> YOLO:
         with scene_model_lock:
             if scene_model is None:
                 print(f"Loading Vaishu scene model: {SCENE_MODEL_NAME}")
-                scene_model = YOLO(SCENE_MODEL_NAME)
-                scene_model.set_classes(SCENE_CLASSES)
+                loaded = YOLO(SCENE_MODEL_NAME)
+                loaded.set_classes(SCENE_CLASSES)
+                scene_model = loaded
                 print("Scene model ready.")
     return scene_model
 
 
+def new_scene_state() -> dict[str, Any]:
+    return {
+        "last_analysis": 0.0,
+        "last_result": None,
+        "running": False,
+    }
+
+
 def get_runtime_session(user_name: str) -> dict[str, Any]:
     if user_name not in runtime_sessions:
-        runtime_sessions[user_name] = {
-            "tracks": {},
-            "created_at": time.time(),
-            "new_detections_count": 0,
-            "learned_this_session": 0,
-            "scene": {
-                "last_analysis": 0.0,
-                "last_result": None,
-                "last_signature": None,
-                "last_announcement": 0.0,
-            },
-        }
+        reset_runtime_session(user_name)
     return runtime_sessions[user_name]
 
 
@@ -261,12 +275,7 @@ def reset_runtime_session(user_name: str) -> None:
         "created_at": time.time(),
         "new_detections_count": 0,
         "learned_this_session": 0,
-        "scene": {
-            "last_analysis": 0.0,
-            "last_result": None,
-            "last_signature": None,
-            "last_announcement": 0.0,
-        },
+        "scene": new_scene_state(),
     }
 
 
@@ -293,36 +302,61 @@ def find_matching_track(
     session: dict[str, Any],
     detection_box: list[float],
     class_name: str,
+    used: set[str],
 ) -> str | None:
     best_id = None
-    best_iou = 0.0
+    best_score = 0.0
     current = time.time()
 
     for track_id, track in session["tracks"].items():
+        if track_id in used:
+            continue  # one detection per track per frame
         if current - track["last_seen_timestamp"] > TRACK_TIMEOUT_SECONDS:
             continue
         if track["original_class"] != class_name:
             continue
 
-        iou = calculate_iou(track["box_pixels"], detection_box)
-        if iou >= IOU_THRESHOLD and iou > best_iou:
-            best_iou = iou
+        score = match_score(track["box_pixels"], detection_box)
+        if score > best_score:
+            best_score = score
             best_id = track_id
 
     return best_id
 
 
+def match_score(a: list[float], b: list[float]) -> float:
+    """How likely two boxes are the same object across frames.
+
+    Overlap (IoU) works when the camera is still. When the phone moves or the
+    frame rate is low, boxes jump and stop overlapping, so we also accept boxes
+    whose centres are close relative to the object's size.
+    """
+    iou = calculate_iou(a, b)
+    if iou >= TRACK_IOU:
+        return iou
+    acx, acy = (a[0] + a[2]) / 2, (a[1] + a[3]) / 2
+    bcx, bcy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    size = max(a[2] - a[0], a[3] - a[1], b[2] - b[0], b[3] - b[1], 1.0)
+    distance = ((acx - bcx) ** 2 + (acy - bcy) ** 2) ** 0.5 / size
+    if distance < 1.0:   # moved less than about one object-width since the last frame
+        return TRACK_IOU * (1 - distance) * 0.99   # always ranks below a real overlap
+    return 0.0
+
+
 def estimate_color(frame: np.ndarray, x1: float, y1: float, x2: float, y2: float) -> str:
     try:
         h, w = frame.shape[:2]
+        # Use the centre 60% of the box so the background contributes less.
+        bw, bh = x2 - x1, y2 - y1
+        x1, x2 = x1 + bw * 0.2, x2 - bw * 0.2
+        y1, y2 = y1 + bh * 0.2, y2 - bh * 0.2
         x1, y1 = max(0, int(x1)), max(0, int(y1))
         x2, y2 = min(w, int(x2)), min(h, int(y2))
         crop = frame[y1:y2, x1:x2]
         if crop.size == 0:
             return "unknown color"
 
-        # Ignore a small border so the background contributes less.
-        crop = cv2.resize(crop, (1, 1))
+        crop = cv2.resize(crop, (1, 1), interpolation=cv2.INTER_AREA)
         b, g, r = [int(v) for v in crop[0, 0]]
 
         if r > 180 and g > 180 and b > 180:
@@ -427,7 +461,7 @@ def estimate_metric_distance_from_known_height(
 
 def scene_distance(box_height: float, image_height: int, label: str) -> tuple[str, float | None]:
     relative = estimate_distance(box_height, image_height)
-    if label in {"door", "entrance"}:
+    if label in {"door", "closed door", "open doorway", "entrance"}:
         meters = estimate_metric_distance_from_known_height(
             box_height, image_height, STANDARD_DOOR_HEIGHT_M
         )
@@ -469,8 +503,6 @@ def classify_weather(frame: np.ndarray, outdoor: bool, sky_seen: bool) -> tuple[
     sky_brightness = float(np.mean(sky))
     sky_contrast = float(np.std(sky))
 
-    # Rain is deliberately conservative: a single camera frame cannot
-    # reliably prove rain, so this reports "possible" when visual cues align.
     edges = cv2.Canny(gray, 80, 180)
     vertical_edges = float(np.mean(edges[:, max(0, int(w * 0.1)):int(w * 0.9)] > 0))
     if sky_seen and brightness < 105 and vertical_edges > 0.055 and contrast < 70:
@@ -484,22 +516,59 @@ def classify_weather(frame: np.ndarray, outdoor: bool, sky_seen: bool) -> tuple[
     return "cloudy/uncertain", "Weather is a visual estimate from one frame."
 
 
+def day_night(frame: np.ndarray) -> str:
+    return "daytime" if float(np.mean(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))) > 75 else "night/dark"
+
+
+def fallback_scene(frame: np.ndarray, note: str) -> dict[str, Any]:
+    """Cheap brightness/colour-based scene estimate used when the scene model
+    is disabled or cannot be loaded."""
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    environment = "outdoor (visual estimate)" if float(np.mean(gray)) > 135 else "indoor/uncertain"
+    weather, weather_note = classify_weather(frame, environment.startswith("outdoor"), False)
+    terrain = bottom_region_terrain(frame)
+    if terrain == "unknown" and environment.startswith("indoor"):
+        terrain = "indoor surface"
+    return {
+        "environment": environment,
+        "day_night": day_night(frame),
+        "weather": weather,
+        "weather_note": weather_note,
+        "terrain": terrain,
+        "structural_detections": [],
+        "front_obstacles": [],
+        "alerts": [],
+        "navigation": "",
+        "description": f"Scene estimate: {environment}, terrain {terrain}.",
+        "scene_model_available": False,
+        "note": note,
+        "timestamp": now_iso(),
+    }
+
+
 def analyze_scene(frame: np.ndarray) -> dict[str, Any]:
     """Detect structural objects and summarize indoor/outdoor conditions."""
     height, width = frame.shape[:2]
     detector = get_scene_model()
-    results = detector.predict(
-        source=frame,
-        conf=SCENE_CONFIDENCE,
-        iou=0.35,
-        imgsz=IMAGE_SIZE,
-        max_det=25,
-        verbose=False,
-        device="cpu",
-    )
+    with scene_inference_lock:
+        results = detector.predict(
+            source=frame,
+            conf=SCENE_CONFIDENCE,
+            iou=0.35,
+            imgsz=IMAGE_SIZE,
+            max_det=25,
+            verbose=False,
+            device="cpu",
+        )
+
+    category_map = {
+        "interior wall": "wall", "exterior wall": "wall",
+        "open doorway": "door", "closed door": "door",
+        "staircase": "stairs", "corridor": "hallway",
+        "pavement": "road", "vegetation": "grass",
+    }
 
     structural: list[dict[str, Any]] = []
-    seen_labels: list[str] = []
     for result in results:
         if result.boxes is None:
             continue
@@ -516,13 +585,13 @@ def analyze_scene(frame: np.ndarray) -> dict[str, Any]:
             center_x = (x1 + x2) / 2.0
             center_y = (y1 + y2) / 2.0
             box_height = y2 - y1
-            position = determine_position(center_x, width)
             distance, distance_m = scene_distance(box_height, height, label)
             structural.append({
                 "class": label,
+                "display_class": category_map.get(label, label),
                 "confidence": round(confidence, 3),
                 "confidence_percent": round(confidence * 100, 1),
-                "position": position,
+                "position": determine_position(center_x, width),
                 "vertical_position": determine_vertical_position(center_y, height),
                 "distance": distance,
                 "distance_m": distance_m,
@@ -531,14 +600,11 @@ def analyze_scene(frame: np.ndarray) -> dict[str, Any]:
                     round(x2 / width, 5), round(y2 / height, 5),
                 ],
             })
-            if confidence >= SCENE_CONFIDENCE:
-                seen_labels.append(label)
 
-    labels = set(seen_labels)
+    # Use the collapsed categories so "closed door", "interior wall" etc. count.
+    labels = {item["display_class"] for item in structural}
     indoor = bool(labels & {"wall", "ceiling", "hallway", "floor", "door", "window"}) and "sky" not in labels
     outdoor = bool(labels & {"sky", "road", "sidewalk", "grass", "dirt", "sand", "water", "snow", "building"})
-    if "sky" in labels:
-        outdoor = True
     if indoor and not outdoor:
         environment = "indoor"
     elif outdoor and not indoor:
@@ -546,47 +612,49 @@ def analyze_scene(frame: np.ndarray) -> dict[str, Any]:
     elif indoor and outdoor:
         environment = "indoor/outdoor transition"
     else:
-        # Use image geometry and brightness only as a fallback.
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         environment = "outdoor (visual estimate)" if float(np.mean(gray)) > 135 else "indoor/uncertain"
 
-    weather, weather_note = classify_weather(frame, environment.startswith("outdoor") or "outdoor" in environment, "sky" in labels)
+    weather, weather_note = classify_weather(frame, "outdoor" in environment, "sky" in labels)
 
     terrain_priority = ["road", "sidewalk", "grass", "dirt", "sand", "water", "snow", "stairs", "floor"]
     terrain = next((x for x in terrain_priority if x in labels), None)
     if terrain is None:
-        terrain = "indoor floor" if environment.startswith("indoor") and "floor" in labels else bottom_region_terrain(frame)
+        terrain = bottom_region_terrain(frame)
     if terrain == "unknown" and environment.startswith("indoor"):
         terrain = "indoor surface"
 
     structural.sort(key=lambda x: x["confidence"], reverse=True)
-    obstacles = [x for x in structural if x["class"] in {"wall", "door", "entrance", "stairs"}]
+    obstacles = [x for x in structural if x["display_class"] in {"wall", "door", "entrance", "stairs", "curb", "pole", "fence", "railing", "obstacle"}]
     front_obstacles = [
         x for x in obstacles
         if x["position"] in {"directly in front of the camera", "left of the camera view", "right of the camera view"}
     ]
-    front_obstacles.sort(key=lambda x: (0 if x["position"] == "directly in front of the camera" else 1, -(x["confidence"])))
+    front_obstacles.sort(key=lambda x: (0 if x["position"] == "directly in front of the camera" else 1, -x["confidence"]))
 
-    alerts: list[str] = []
-    for item in front_obstacles[:3]:
-        alerts.append(
-            f"{item['class']} {item['position']}, {item['distance']}"
-        )
+    alerts = [f"{item['display_class']} {item['position']}, {item['distance']}" for item in front_obstacles[:3]]
 
     if front_obstacles:
         lead = front_obstacles[0]
-        navigation = (
-            f"Caution: {lead['class']} detected {lead['position']}, "
-            f"{lead['distance']}."
-        )
-    elif structural:
-        navigation = f"Scene: {environment}, terrain {terrain}."
+        navigation = f"Caution: {lead['display_class']} {lead['position']}, {lead['distance']}."
     else:
-        navigation = f"Scene estimate: {environment}, terrain {terrain}."
+        navigation = f"Scene: {environment}, terrain {terrain}."
+
+    article = "an" if environment[:1] in "aeiou" else "a"
+    description_parts = [f"I see {article} {environment} scene."]
+    if weather != "indoor":
+        description_parts.append(f"It appears to be {weather}.")
+    description_parts.append(f"The terrain is {terrain}.")
+    if front_obstacles:
+        lead_parts = [f"{item['display_class']} {item['position']}, {item['distance']}" for item in front_obstacles[:3]]
+        description_parts.append("In front of you: " + "; ".join(lead_parts) + ".")
+    elif structural:
+        important = [f"{item['display_class']} {item['position']}" for item in structural[:4]]
+        description_parts.append("I also detect " + ", ".join(important) + ".")
 
     return {
         "environment": environment,
-        "day_night": "daytime" if (float(np.mean(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))) > 75) else "night/dark",
+        "day_night": day_night(frame),
         "weather": weather,
         "weather_note": weather_note,
         "terrain": terrain,
@@ -594,21 +662,56 @@ def analyze_scene(frame: np.ndarray) -> dict[str, Any]:
         "front_obstacles": front_obstacles,
         "alerts": alerts,
         "navigation": navigation,
+        "description": " ".join(description_parts),
+        "scene_model_available": True,
         "timestamp": now_iso(),
     }
 
 
+def _scene_worker(scene: dict[str, Any], frame: np.ndarray) -> None:
+    """Runs in a background thread so the big scene model never blocks /detect."""
+    global scene_model_failed
+    try:
+        try:
+            get_scene_model()
+        except Exception as exc:
+            scene_model_failed = True
+            app.logger.warning(
+                "Scene model %s could not be loaded (%s). Using the simple scene estimate. "
+                "YOLO-World needs CLIP: pip install git+https://github.com/ultralytics/CLIP.git",
+                SCENE_MODEL_NAME, exc,
+            )
+            scene["last_result"] = fallback_scene(frame, "Scene model unavailable.")
+            return
+        scene["last_result"] = analyze_scene(frame)
+    except Exception as exc:
+        app.logger.exception("Scene analysis error")
+        scene["last_result"] = fallback_scene(frame, f"Scene analysis error: {exc}")
+    finally:
+        scene["running"] = False
+
+
 def get_cached_scene_analysis(session: dict[str, Any], frame: np.ndarray) -> dict[str, Any]:
     now = time.time()
-    scene = session.setdefault("scene", {
-        "last_analysis": 0.0,
-        "last_result": None,
-        "last_signature": None,
-        "last_announcement": 0.0,
-    })
-    if scene["last_result"] is None or now - scene["last_analysis"] >= SCENE_ANALYSIS_INTERVAL:
-        scene["last_result"] = analyze_scene(frame)
+    scene = session.setdefault("scene", new_scene_state())
+    due = scene["last_result"] is None or now - scene["last_analysis"] >= SCENE_ANALYSIS_INTERVAL
+
+    if not SCENE_ENABLED or scene_model_failed:
+        if due:
+            scene["last_result"] = fallback_scene(frame, "Scene model disabled.")
+            scene["last_analysis"] = now
+        return scene["last_result"]
+
+    if due and not scene["running"]:
+        scene["running"] = True
         scene["last_analysis"] = now
+        threading.Thread(target=_scene_worker, args=(scene, frame.copy()), daemon=True).start()
+
+    if scene["last_result"] is None:
+        # First analysis still running: return a quick estimate meanwhile.
+        result = fallback_scene(frame, "Scene model is loading…")
+        result["description"] = ""
+        return result
     return scene["last_result"]
 
 
@@ -689,24 +792,22 @@ def save_detection_log(
     return stamp
 
 
-def get_memory_count(user_name: str) -> int:
+def count_rows(table: str, user_name: str) -> int:
     conn = get_db()
     row = conn.execute(
-        "SELECT COUNT(*) AS count FROM memories WHERE user_name=?",
+        f"SELECT COUNT(*) AS count FROM {table} WHERE user_name=?",  # table is a fixed internal name
         (user_name,),
     ).fetchone()
     conn.close()
     return int(row["count"])
+
+
+def get_memory_count(user_name: str) -> int:
+    return count_rows("memories", user_name)
 
 
 def get_learned_label_count(user_name: str) -> int:
-    conn = get_db()
-    row = conn.execute(
-        "SELECT COUNT(*) AS count FROM learned_labels WHERE user_name=?",
-        (user_name,),
-    ).fetchone()
-    conn.close()
-    return int(row["count"])
+    return count_rows("learned_labels", user_name)
 
 
 def get_total_learned_count(user_name: str) -> int:
@@ -714,13 +815,7 @@ def get_total_learned_count(user_name: str) -> int:
 
 
 def get_training_example_count(user_name: str) -> int:
-    conn = get_db()
-    row = conn.execute(
-        "SELECT COUNT(*) AS count FROM training_examples WHERE user_name=?",
-        (user_name,),
-    ).fetchone()
-    conn.close()
-    return int(row["count"])
+    return count_rows("training_examples", user_name)
 
 
 def get_known_environment(user_name: str) -> list[dict[str, Any]]:
@@ -749,16 +844,17 @@ def get_learned_labels(user_name: str) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def get_custom_label(user_name: str, original_class: str) -> str | None:
+def get_custom_labels(user_name: str) -> dict[str, str]:
+    """All custom labels for a user in ONE query (was one query per box per frame)."""
     conn = get_db()
-    row = conn.execute("""
-        SELECT learned_label FROM learned_labels
-        WHERE user_name=? AND original_class=?
-        ORDER BY observations DESC
-        LIMIT 1
-    """, (user_name, original_class)).fetchone()
+    rows = conn.execute("""
+        SELECT original_class, learned_label FROM learned_labels
+        WHERE user_name=?
+        ORDER BY observations ASC, last_seen ASC
+    """, (user_name,)).fetchall()
     conn.close()
-    return row["learned_label"] if row else None
+    # Later rows (most observed / most recent) win.
+    return {row["original_class"]: row["learned_label"] for row in rows}
 
 
 def get_detection_logs(user_name: str) -> list[dict[str, Any]]:
@@ -848,9 +944,15 @@ def save_training_example(
         cv2.imwrite(str(frame_path), frame)
         cv2.imwrite(str(crop_path), crop)
 
+        # YOLO label for the FULL frame using the object's real box, so the
+        # model can learn where the object is (not just "the whole image").
         class_id = get_training_class_id(label)
+        xc = ((x1 + x2) / 2) / width
+        yc = ((y1 + y2) / 2) / height
+        bw = (x2 - x1) / width
+        bh = (y2 - y1) / height
         label_path.write_text(
-            f"{class_id} 0.5 0.5 1.0 1.0\n",
+            f"{class_id} {xc:.6f} {yc:.6f} {bw:.6f} {bh:.6f}\n",
             encoding="utf-8",
         )
 
@@ -868,14 +970,9 @@ def save_training_example(
         conn.commit()
         conn.close()
 
-        return {
-            "success": True,
-            "image_path": str(frame_path),
-            "crop_path": str(crop_path),
-            "label_path": str(label_path),
-            "class_id": class_id,
-        }
+        return {"success": True, "class_id": class_id}
     except Exception as exc:
+        app.logger.exception("Training example error")
         return {"success": False, "error": str(exc)}
 
 
@@ -952,7 +1049,7 @@ def logs():
     return jsonify({
         "success": True,
         "user": user_name,
-        "logs": get_detection_logs(user_name),
+        "logs": get_detection_logs(user_name)[:500],
     })
 
 
@@ -960,11 +1057,16 @@ def logs():
 def training_examples():
     user_name = clean_user(request.args.get("user"))
     examples = get_training_examples(user_name)
+    # Don't send server file paths to the browser.
+    public = [
+        {k: v for k, v in ex.items() if k not in ("image_path", "crop_path", "label_path")}
+        for ex in examples
+    ]
     return jsonify({
         "success": True,
         "user": user_name,
-        "count": len(examples),
-        "examples": examples,
+        "count": len(public),
+        "examples": public,
     })
 
 
@@ -991,23 +1093,25 @@ def detect():
 
         detector = get_model()
         start = time.perf_counter()
-
-        results = detector.predict(
-            source=frame,
-            conf=CONFIDENCE_THRESHOLD,
-            iou=IOU_THRESHOLD,
-            imgsz=IMAGE_SIZE,
-            max_det=MAX_DETECTIONS,
-            verbose=False,
-            device="cpu",
-        )
+        with inference_lock:
+            results = detector.predict(
+                source=frame,
+                conf=CONFIDENCE_THRESHOLD,
+                iou=IOU_THRESHOLD,
+                imgsz=IMAGE_SIZE,
+                max_det=MAX_DETECTIONS,
+                verbose=False,
+                device="cpu",
+            )
         inference_ms = (time.perf_counter() - start) * 1000
 
         session = get_runtime_session(user_name)
-        scene_analysis = get_cached_scene_analysis(session, frame)
+        scene_analysis = get_cached_scene_analysis(session, frame) or {}
+        custom_labels = get_custom_labels(user_name)
         detections: list[dict[str, Any]] = []
         newly_announced: list[dict[str, Any]] = []
         needs_label: list[dict[str, Any]] = []
+        used_tracks: set[str] = set()
         now_timestamp = time.time()
 
         for result in results:
@@ -1037,10 +1141,10 @@ def detect():
                 size = estimate_size(box_width, box_height, width, height)
                 color = estimate_color(frame, x1, y1, x2, y2)
 
-                custom_label = get_custom_label(user_name, original_class)
+                custom_label = custom_labels.get(original_class)
                 object_name = custom_label or original_class
 
-                track_id = find_matching_track(session, box_pixels, original_class)
+                track_id = find_matching_track(session, box_pixels, original_class, used_tracks)
 
                 if track_id is None:
                     track_id = f"{safe_filename(user_name)}_{uuid.uuid4().hex[:8]}"
@@ -1061,6 +1165,7 @@ def detect():
                         "distance": distance,
                         "size": size,
                         "last_confidence": confidence,
+                        "best_confidence": confidence,
                     }
                 else:
                     track = session["tracks"][track_id]
@@ -1074,23 +1179,29 @@ def detect():
                         "distance": distance,
                         "size": size,
                         "last_confidence": confidence,
+                        "best_confidence": max(track.get("best_confidence", 0.0), confidence),
                     })
-                    if custom_label:
+                    if custom_label and not track.get("manual_label"):
                         track["object_name"] = custom_label
                         track["manual_label"] = custom_label
+                    object_name = track["object_name"]
 
+                used_tracks.add(track_id)
                 track = session["tracks"][track_id]
 
                 if track["announced"]:
-                    detection_state = "already_detected"
-                    box_state = "detected"
-                elif confidence < ANNOUNCE_CONFIDENCE:
-                    detection_state = "needs_label"
-                    box_state = "unknown"
-                    track["needs_label"] = True
+                    if track["needs_label"]:
+                        detection_state = "needs_label"
+                        box_state = "unknown"
+                    else:
+                        detection_state = "already_detected"
+                        box_state = "detected"
                 elif track["stable_frames"] >= STABLE_FRAMES_REQUIRED:
-                    detection_state = "new"
-                    box_state = "new"
+                    # Announce every stable object. Uncertain ones are said as
+                    # "possibly ..." and stay yellow so the user can confirm them.
+                    uncertain = track["best_confidence"] < ANNOUNCE_CONFIDENCE
+                    detection_state = "needs_label" if uncertain else "new"
+                    box_state = "unknown" if uncertain else "new"
 
                     description = f"{color} {object_name}, {size}, {position}, {distance}"
                     is_new_memory = learn_object(
@@ -1104,7 +1215,7 @@ def detect():
                     )
 
                     track["announced"] = True
-                    track["needs_label"] = False
+                    track["needs_label"] = uncertain
                     session["new_detections_count"] += 1
 
                     newly_announced.append({
@@ -1118,7 +1229,11 @@ def detect():
                         "position": position,
                         "vertical_position": vertical,
                         "distance": distance,
-                        "message": f"I detected {object_name}. It is {position}, {distance}.",
+                        "message": (
+                            f"Possibly {object_name}, {position}, {distance}. Tap its yellow box to confirm."
+                            if uncertain else
+                            f"I detected {object_name}. It is {position}, {distance}."
+                        ),
                         "timestamp": stamp,
                         "is_new_memory": is_new_memory,
                     })
@@ -1202,6 +1317,8 @@ def detect():
         else:
             navigation = "No new objects detected. Scanning the camera view."
 
+        scene_navigation = scene_analysis.get("navigation") or ""
+
         return jsonify({
             "success": True,
             "user": user_name,
@@ -1216,8 +1333,9 @@ def detect():
             "total_learned": get_total_learned_count(user_name),
             "training_examples": get_training_example_count(user_name),
             "active_tracks": len(session["tracks"]),
-            "navigation": (scene_analysis.get("navigation") + " " + navigation).strip(),
-            "voice": " ".join(item["message"] for item in newly_announced) or scene_analysis.get("navigation") or navigation,
+            "navigation": f"{scene_navigation} {navigation}".strip(),
+            "voice": " ".join(item["message"] for item in newly_announced) or scene_analysis.get("description") or navigation,
+            "scene_description": scene_analysis.get("description", ""),
             "scene": scene_analysis,
             "environment": scene_analysis.get("environment"),
             "day_night": scene_analysis.get("day_night"),
@@ -1225,7 +1343,7 @@ def detect():
             "terrain": scene_analysis.get("terrain"),
             "front_obstacles": scene_analysis.get("front_obstacles", []),
             "model": MODEL_NAME,
-            "scene_model": SCENE_MODEL_NAME,
+            "scene_model": SCENE_MODEL_NAME if scene_analysis.get("scene_model_available") else None,
             "timestamp": now_iso(),
         })
     except Exception as exc:
@@ -1263,9 +1381,6 @@ def describe():
 
 @app.post("/learn-label")
 def learn_label():
-    user_name = "Guest"
-    track_id = None
-    label = ""
     frame = None
 
     if request.is_json:
@@ -1292,7 +1407,7 @@ def learn_label():
     if not track:
         return jsonify({
             "success": False,
-            "error": "Detection is no longer active. Please scan again.",
+            "error": "That object is no longer being tracked. Point the camera at it and try again.",
         }), 404
 
     original_class = track["original_class"]
@@ -1455,7 +1570,7 @@ def train_model():
 
 
 def run_training(user_name: str, epochs: int) -> None:
-    global model, training_status
+    global training_status
 
     with training_lock:
         try:
@@ -1465,6 +1580,7 @@ def run_training(user_name: str, epochs: int) -> None:
                 raise RuntimeError("No usable training examples or classes found.")
 
             dataset_root = TRAINING_DIR / "dataset"
+            shutil.rmtree(dataset_root, ignore_errors=True)   # start clean each time
             train_images = dataset_root / "images" / "train"
             train_labels = dataset_root / "labels" / "train"
             train_images.mkdir(parents=True, exist_ok=True)
@@ -1472,19 +1588,16 @@ def run_training(user_name: str, epochs: int) -> None:
 
             valid_examples = 0
             for example in examples:
-                crop_path = Path(example["crop_path"])
-                if not crop_path.exists():
+                # Train on the full frame + the real box (saved in label_path).
+                image_path = Path(example["image_path"])
+                label_path = Path(example["label_path"])
+                if not image_path.exists() or not label_path.exists():
+                    continue
+                if example["learned_label"] not in classes:
                     continue
 
-                image_name = crop_path.name
-                shutil.copy2(crop_path, train_images / image_name)
-
-                label_name = crop_path.stem + ".txt"
-                class_id = int(classes[example["learned_label"]])
-                (train_labels / label_name).write_text(
-                    f"{class_id} 0.5 0.5 1.0 1.0\n",
-                    encoding="utf-8",
-                )
+                shutil.copy2(image_path, train_images / image_path.name)
+                shutil.copy2(label_path, train_labels / (image_path.stem + ".txt"))
                 valid_examples += 1
 
             if valid_examples == 0:
@@ -1496,15 +1609,14 @@ def run_training(user_name: str, epochs: int) -> None:
 
             yaml_path = dataset_root / "data.yaml"
             yaml_lines = [
-                f"path: {dataset_root.resolve()}",
+                f"path: {json.dumps(str(dataset_root.resolve()))}",
                 "train: images/train",
                 "val: images/train",
                 f"nc: {len(names)}",
                 "names:",
             ]
             for index, name in enumerate(names):
-                escaped = str(name).replace("'", "''")
-                yaml_lines.append(f"  {index}: '{escaped}'")
+                yaml_lines.append(f"  {index}: {json.dumps(str(name))}")
             yaml_path.write_text("\n".join(yaml_lines), encoding="utf-8")
 
             training_status["message"] = (
@@ -1530,10 +1642,6 @@ def run_training(user_name: str, epochs: int) -> None:
                     "Training completed, but best.pt was not found."
                 )
 
-            # Keep the running detector on the known stable model until the user
-            # explicitly chooses to switch models.
-            model = model
-
             training_status["running"] = False
             training_status["finished_at"] = now_iso()
 
@@ -1549,11 +1657,18 @@ def run_training(user_name: str, epochs: int) -> None:
 # Exports
 # ---------------------------------------------------------------------------
 
-def export_response(content: str, content_type: str, filename: str):
+def export_response(content: Any, content_type: str, filename: str):
     response = make_response(content)
     response.headers["Content-Type"] = content_type
     response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+def csv_safe(value: Any) -> Any:
+    # Stop spreadsheet formula injection (e.g. a label of "=HYPERLINK(...)").
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        return "'" + value
+    return value
 
 
 @app.get("/download-logs/csv")
@@ -1569,7 +1684,8 @@ def download_csv():
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=fields)
     writer.writeheader()
-    writer.writerows(logs)
+    for entry in logs:
+        writer.writerow({k: csv_safe(entry.get(k)) for k in fields})
     return export_response(output.getvalue(), "text/csv", "vaishu_detection_logs.csv")
 
 
@@ -1612,7 +1728,8 @@ def download_pdf():
 
         data = request.get_json(silent=True) or {}
         user_name = clean_user(data.get("user"))
-        logs = data.get("logs") or get_detection_logs(user_name)
+        # Always build the report from the database, never from browser-sent rows.
+        logs = get_detection_logs(user_name)
 
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=letter, rightMargin=28, leftMargin=28)
@@ -1623,7 +1740,8 @@ def download_pdf():
         story = [
             Paragraph("Vaishu AI — Detection Report", title),
             Spacer(1, 12),
-            Paragraph(f"User: {user_name}", styles["Normal"]),
+            # Paragraph parses markup, so user text must be escaped.
+            Paragraph(xml_escape(f"User: {user_name}"), styles["Normal"]),
             Paragraph(f"Generated: {now_iso()}", styles["Normal"]),
             Spacer(1, 12),
         ]
@@ -1633,7 +1751,7 @@ def download_pdf():
             rows.append([
                 str(item.get("created_at", ""))[:19],
                 str(item.get("object_name", "")),
-                f"{float(item.get('confidence', 0)) * 100:.1f}%",
+                f"{float(item.get('confidence') or 0) * 100:.1f}%",
                 str(item.get("position", "")),
                 str(item.get("distance", "")),
             ])
@@ -1662,6 +1780,7 @@ def download_pdf():
             "error": "PDF export requires reportlab. Install it with: pip install reportlab",
         }), 500
     except Exception as exc:
+        app.logger.exception("PDF export error")
         return jsonify({"success": False, "error": str(exc)}), 500
 
 
@@ -1676,11 +1795,17 @@ def health():
         "service": "Vaishu AI",
         "model": MODEL_NAME,
         "scene_model": SCENE_MODEL_NAME,
+        "scene_enabled": SCENE_ENABLED and not scene_model_failed,
         "model_loaded": model is not None,
         "scene_model_loaded": scene_model is not None,
         "training_running": training_status["running"],
         "timestamp": now_iso(),
     })
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return ("", 204)
 
 
 @app.get("/")
@@ -1689,8 +1814,10 @@ def index():
 
 
 if __name__ == "__main__":
+    port = int(os.getenv("PORT", "5000"))
     print("=" * 68)
     print("VAISHU AI VISION ASSISTANT")
-    print("Open http://127.0.0.1:5000")
+    print(f"Open http://127.0.0.1:{port}")
+    print("(Browsers only allow the camera on localhost or https.)")
     print("=" * 68)
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=False)
+    app.run(host="0.0.0.0", port=port, debug=False, threaded=True)
